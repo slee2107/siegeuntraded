@@ -5,6 +5,8 @@ import { renderStats, impactCard } from "./stats.js";
 import { renderMap } from "./graph.js";
 import { renderCloud } from "./cloud.js";
 import { dataCard } from "./data.js";
+import { busy, idle } from "./busy.js";
+import { liveStatus, paintLive, underWay } from "./live.js";
 
 const AUTO_NEWEST = 200; // new matches among this many newest are analyzed without asking
 const POLL_MS = 20000;
@@ -19,6 +21,16 @@ const VERDICTS = {
   steady: ["", "about the same as before"],
   slipped: ["chip-loss", "worse than before"],
 };
+
+// Each screen says what it is for.
+const ABOUT = {
+  map: ["Overview", "What to work on next, and your maps, teammates and operators. Press a circle or a name for its numbers."],
+  rounds: ["Rounds", "Every round you have played, one dot each. Press a dot to see what happened in it."],
+  matches: ["Matches", "Your saved matches. Press one to see why you won or lost it."],
+  stats: ["My stats", "Kills, win rate, operators and maps over your saved matches. You can also look up a teammate or opponent."],
+};
+const intro = (view, text = ABOUT[view][1]) => h("div", { class: "intro" },
+  h("h2", {}, ABOUT[view][0]), h("p", { class: "muted small" }, text));
 
 const when = (iso) => {
   const date = new Date(iso);
@@ -120,8 +132,8 @@ function profileCards(progress) {
   return h("div", { class: "grid lg:grid-cols-2 gap-3" }, split, when_);
 }
 
-export function createHome({ root, dropzone, request, openMatch, openRound, setStatus, navigate,
-  folderCard: customFolderCard, dataActions }) {
+export function createHome({ root, welcome, live, openAdd, chooseFolder, request, openMatch, openRound, setStatus,
+  navigate, site }) {
   const state = { library: null, history: null, view: "map", selection: { branch: "maps", leaf: null },
     cloud: { colour: "result", only: null, round: null, map: null }, player: null, filter: { map: "", last: "" }, stats: null, queue: [], total: 0, done: 0, shown: PAGE, confirming: null, asideOpen: false, folderOpen: false, dataOpen: false, map: "" };
   const attempted = new Set(); // "id:signature" already sent for import in this session
@@ -141,6 +153,18 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     [state.library, state.history] = await Promise.all([request("/api/library"), request("/api/history")]);
     if (state.view === "stats") await loadStats();
     render();
+    tell();
+  }
+
+  // Whether new matches will appear, shown above whichever screen is open.
+  function tell() {
+    if (!state.library || !state.history) return;
+    const reload = () => { painted = ""; return refresh(); };
+    paintLive(live, liveStatus({ library: state.library, saved: state.history.saved, site, auto, actions: {
+      chooseAgain: chooseFolder,
+      watch: () => site.watchFolder(reload),
+      reconnect: () => site.reconnect(reload),
+    } }), !visible());
   }
 
   async function loadStats() {
@@ -209,12 +233,16 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     running = true;
     let failure = "";
     let failures = 0; // in a row
+    let read = 0;
     while (state.queue.length) {
+      busy("import", `Reading match ${state.done + 1} of ${state.total}. You can look around while this runs.`,
+        state.done / state.total);
       render();
       const id = state.queue[0];
       try {
         await request(`/api/library/${id}/import`, { method: "POST" });
         failures = 0;
+        read += 1;
       } catch (error) {
         failure = error.message;
         failures += 1;
@@ -228,7 +256,17 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     running = false;
     state.total = state.done = 0;
     render();
+    idle("import", read ? `Done: ${times(read, "match")} read.` : "");
     if (failure) setStatus(failure, true);
+  }
+
+  // The same look in the folder that happens by itself, but asked for and answered.
+  async function checkNow() {
+    const before = state.library.matches.length;
+    busy("check", "Checking for new matches…");
+    await refresh();
+    const found = state.library.matches.length - before;
+    idle("check", unreachable ? "" : found > 0 ? `${times(found, "new match")} found.` : "No new matches.");
   }
 
   async function action(url, options) {
@@ -253,10 +291,12 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
   }).then(refresh);
 
   function savedRow(m) {
-    const chip = m.result === "win" ? "chip-win" : m.result === "loss" ? "chip-loss" : "";
-    const label = m.result === "win" ? "Victory" : m.result === "loss" ? "Defeat" : "Draw";
+    // A round was saved moments ago, so there may be no result yet.
+    const open = state.library.matches.some((f) => f.key === m.key && underWay(f));
+    const chip = open ? "chip-medium" : m.result === "win" ? "chip-win" : m.result === "loss" ? "chip-loss" : "";
+    const label = open ? "Score so far" : m.result === "win" ? "Victory" : m.result === "loss" ? "Defeat" : "Draw";
     const sure = state.confirming === m.key;
-    return h("li", { class: `match-row ${m.result}` },
+    return h("li", { class: `match-row ${open ? "" : m.result}` },
       h("button", { type: "button", class: "match-open", onclick: () => openMatch(m.id) },
         h("span", { class: "match-map" }, h("strong", {}, m.map), h("span", { class: "muted small" }, when(m.timestamp))),
         h("span", { class: "match-result" }, h("span", { class: `chip ${chip}` }, label),
@@ -266,6 +306,7 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
         h("span", { class: "muted small num" }, `${m.leaks} big ${m.leaks === 1 ? "mistake" : "mistakes"}`),
         h("span", { class: "match-go", "aria-hidden": "true" }, "›")),
       h("button", { type: "button", class: "btn btn-small", "aria-label": `Remove ${m.map} from history`,
+        title: "Take this match out of your history. The replay file is not touched.",
         onclick: () => {
           if (!sure) {
             state.confirming = m.key;
@@ -274,12 +315,12 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
           }
           state.confirming = null;
           action(`/api/history/${m.key}/forget`, { method: "POST" });
-        } }, sure ? "Remove?" : "✕"));
+        } }, sure ? "Yes, remove" : "Remove"));
   }
 
   function pendingRow(m) {
     const queued = state.queue.includes(m.id);
-    const note = queued ? (state.queue[0] === m.id ? "Analyzing…" : "Waiting…")
+    const note = queued ? (state.queue[0] === m.id ? "Reading…" : "Waiting…")
       : m.status === "failed" ? `Could not read it: ${m.error}`
         : m.status === "removed" ? "Removed from history"
           : m.settling ? "Siege is still saving it…" : "Not analyzed yet";
@@ -288,7 +329,7 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
         h("span", { class: "match-map" }, h("strong", {}, when(m.recorded)), h("span", { class: "muted small" }, `${m.rounds} rounds`)),
         h("span", { class: "muted small pending-note" }, note)),
       !queued && h("button", { type: "button", class: "btn btn-small", onclick: () => enqueue([m], true) },
-        m.status === "failed" ? "Retry" : "Analyze"));
+        m.status === "failed" ? "Try again" : "Read now"));
   }
 
   function matchList() {
@@ -312,10 +353,10 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
       localStorage.setItem(AUTO_KEY, auto ? "on" : "off");
       if (auto) refresh();
     });
+    // The website is handed a copy of the folder, so only the app can look again.
+    const check = !site && h("button", { type: "button", class: "btn btn-small", onclick: checkNow },
+      "Check for new matches");
     return card("Your matches", h("div", {},
-      state.total > 0 && h("div", { class: "mb-3" },
-        h("p", { class: "small mb-1" }, `Analyzing match ${Math.min(state.done + 1, state.total)} of ${state.total}…`),
-        h("div", { class: "progress" }, h("div", { style: { width: `${(100 * state.done) / state.total}%` } }))),
       mapPicker,
       h("ul", { class: "match-list" }, rows.slice(0, state.shown)),
       rows.length > state.shown && h("button", { type: "button", class: "btn btn-small mt-2",
@@ -324,7 +365,9 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
         ontoggle: (ev) => { state.asideOpen = ev.target.open; } },
         h("summary", { class: "muted small" }, `Not in your history (${aside.length})`),
         h("ul", { class: "match-list mt-2" }, aside.map(pendingRow)))),
-    h("label", { class: "muted small flex items-center gap-2", for: "auto-import" }, toggle, "Analyze new matches automatically"));
+    h("div", { class: "flex flex-wrap items-center gap-3" },
+      h("label", { class: "muted small flex items-center gap-2", for: "auto-import" }, toggle, "Read new matches automatically"),
+      check));
   }
 
   function folderCard() {
@@ -343,7 +386,8 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
 
     return h("details", { class: "card", open: !roots.length || state.folderOpen || null,
       ontoggle: (ev) => { state.folderOpen = ev.target.open; } },
-      h("summary", {}, h("span", { class: "muted small" }, roots.length ? "Replay folder" : "Connect your replay folder")),
+      h("summary", {}, h("span", { class: "muted small" },
+        roots.length ? "Where your replays are read from" : "Connect your replay folder")),
       h("div", { class: "mt-2" }, status, form,
         source === "saved" && h("button", { type: "button", class: "btn btn-small mt-2", onclick: () => saveFolder("") },
           "Go back to automatic detection")));
@@ -359,16 +403,11 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
 
     const { matches, progress } = state.history;
     const known = matches.length > 0 || state.library.matches.length > 0;
-    // Once there is something to look at, the sample stops being the main action,
-    // and dropping files still works anywhere on the page.
-    document.getElementById("btn-sample").classList.toggle("btn-primary", !known);
-    dropzone.hidden = known;
+    welcome.hidden = known || state.view !== "map"; // for someone with nothing yet
 
     const typing = root.querySelector("#replay-dir");
     const draft = typing ? { value: typing.value, focused: document.activeElement === typing } : null;
-    const folder = customFolderCard ? customFolderCard(state.library, state.history.saved, () => { painted = ""; return refresh(); }) : folderCard();
-    // The website has to be handed the folder on every visit, so ask before anything else.
-    const askFirst = Boolean(customFolderCard) && !state.library.matches.length;
+    const folder = !site && folderCard(); // the website's folder is handled by the line above the screen
     const controls = {
       filter: state.filter,
       pick: (player) => {
@@ -383,51 +422,52 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
       controls.pick(player);
       window.scrollTo(0, 0);
     };
-    const importing = () => state.total > 0 && h("p", { class: "muted small" },
-      `Analyzing match ${Math.min(state.done + 1, state.total)} of ${state.total}…`);
+    const empty = (view) => [intro(view), h("div", { class: "card space-y-2" },
+      h("p", {}, "Nothing to show yet: no matches have been added."),
+      h("button", { type: "button", class: "btn btn-primary self-start", onclick: openAdd }, "Add matches"))];
     const waiting = state.library.matches.filter((m) => m.status === "new").length;
     const views = {
       // Before anything is saved the matches still have to be listed, to start them off.
-      map: () => [
-        matches.length > 0 && importing(),
-        matches.length > 0 && !state.total && waiting > 0 && h("p", { class: "small" },
-          `${waiting} ${waiting === 1 ? "match is" : "matches are"} not analyzed yet. `,
+      map: () => (!matches.length ? [known && intro("map",
+        "Your matches are listed below. Once one has been read, this page shows what to work on."), known && matchList()] : [
+        intro("map"),
+        !state.total && waiting > 0 && h("p", { class: "small" },
+          `${waiting} ${waiting === 1 ? "match has" : "matches have"} not been read yet. `,
           h("button", { type: "button", class: "link-btn", onclick: () => { show({ view: "matches" }); navigate(address(), false); } },
             "See them")),
-        !matches.length && matchList(),
         renderMap({ history: state.history, selection: state.selection, open: openMatch, openRound, viewPlayer,
           pick: (change) => {
             show({ selection: { ...state.selection, ...change } });
             // Stacked on a small screen, the details sit below the list they were picked from.
             if (change.leaf && window.innerWidth < 1024) root.querySelector(".panel")?.scrollIntoView({ block: "nearest" });
           } }),
-      ],
-      rounds: () => [
-        importing(),
-        !state.history.rounds?.length && h("div", { class: "card muted" }, "Your rounds appear here once a match is analyzed."),
+      ]),
+      rounds: () => (!known ? empty("rounds") : [
+        intro("rounds"),
+        !state.history.rounds?.length && h("div", { class: "card muted" }, "Your rounds appear here once a match has been read."),
         state.history.rounds?.length > 0 && renderCloud({ rounds: state.history.rounds, matches, view: state.cloud, openRound,
           narrow: root.clientWidth < 700,
           change: (change, repaint = true) => {
             Object.assign(state.cloud, change);
             if (repaint) render();
           } }),
-      ],
-      matches: () => [
+      ]),
+      matches: () => (!known ? empty("matches") : [
+        intro("matches"),
         matchList(),
         progress && impactCard(progress.impact),
         progress && trendCharts(progress),
         progress && profileCards(progress),
-      ],
-      stats: () => [importing(), renderStats(state.stats || { stats: null }, controls)],
+      ]),
+      stats: () => (!known ? empty("stats") : [intro("stats"), renderStats(state.stats || { stats: null }, controls)]),
     };
     if (!views[state.view]) state.view = "map";
     keepFocus(root, () => root.replaceChildren(...[
-      askFirst && folder,
       accountsOf(state.history) > 1 && accountPicker(state.history, chooseAccount),
       ...views[state.view](),
-      !askFirst && known && folder,
+      known && folder,
       known && dataCard({
-        request, saved: state.history.saved, open: state.dataOpen, extra: dataActions?.(state.history.saved),
+        request, saved: state.history.saved, open: state.dataOpen, extra: site?.dataActions(state.history.saved),
         onToggle: (open) => { state.dataOpen = open; },
         reload: async (message) => { await refresh(); setStatus(message); },
       }),
@@ -439,14 +479,18 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     }
   }
 
+  // Carries on while a match is open, so a new round is still noticed.
   const poll = () => {
-    if (visible() && document.visibilityState === "visible" && !running) refresh();
+    if (document.visibilityState === "visible" && !running) refresh();
   };
   setInterval(poll, POLL_MS);
   document.addEventListener("visibilitychange", poll); // back from the game
+  setInterval(tell, 5000); // "a minute ago" goes out of date
 
   return {
     address,
+    tell,
+    refresh: () => { painted = ""; return refresh(); },
     // Charts are destroyed when the dashboard renders, so repaint on return.
     show: (changes = {}) => {
       // A map picked for one player would hide most of another's matches.
@@ -455,7 +499,8 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
       painted = "";
       state.confirming = null;
       if (!state.library && !root.childElementCount) {
-        root.replaceChildren(h("div", { class: "skeleton", role: "status" }, "Loading your matches…"));
+        root.replaceChildren(h("div", { class: "skeleton", role: "status" },
+          h("span", { class: "spinner", "aria-hidden": "true" }), "Loading your matches…"));
       }
       render();
       return refresh();

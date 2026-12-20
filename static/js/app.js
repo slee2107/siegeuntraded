@@ -8,15 +8,17 @@ import { renderTrends } from "./trends.js";
 import { createHome } from "./home.js";
 import { renderCareer } from "./career.js";
 import { request, web } from "./transport.js";
+import { busy, idle } from "./busy.js";
 
+// id, name, screen, when to offer it, and a line saying what it is for
 const TABS = [
-  ["overview", "Summary", renderOverview],
-  ["rounds", "Round by round", renderRounds],
-  ["players", "Players", renderPlayers],
-  ["card", "Share", renderReportCard],
-  ["trends", "Across matches", renderTrends],
+  ["overview", "Summary", renderOverview, null, "Why the match went the way it did, and the rounds worth re-watching."],
+  ["rounds", "Round by round", renderRounds, null, "What happened in each round, kill by kill. Press a round to open it."],
+  ["players", "Players", renderPlayers, null, "How each player did in this match. Press a name to see theirs."],
+  ["card", "Share", renderReportCard, null, "A one-page summary of this match to copy, save or send."],
+  ["trends", "Across matches", renderTrends, null, "Maps, bomb sites and operators over the matches loaded here."],
   // Only for freshly loaded replays and the demo: saved matches have this on the home screen.
-  ["career", "Coaching", renderCareer, (analysis) => Boolean(analysis.career)],
+  ["career", "Coaching", renderCareer, (analysis) => Boolean(analysis.career), "What to work on, from these replays."],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -90,7 +92,12 @@ function scoreboard(report) {
     `${r.match.map} ${r.match.score[r.match.recorder_team]}-${r.match.score[1 - r.match.recorder_team]}`)));
 
   return h("div", { class: "card scoreboard" },
-    h("button", { type: "button", class: "btn btn-small back", onclick: goHome }, "‹ Back to your matches"),
+    state.source === "sample"
+      ? h("div", { class: "example-note" },
+        h("span", {}, "You are looking at an example match. It is not saved."),
+        h("button", { type: "button", class: "btn btn-small", onclick: goHome }, "‹ Leave the example"),
+        h("button", { type: "button", class: "btn btn-small btn-primary", onclick: openAdd }, "Add your matches"))
+      : h("button", { type: "button", class: "btn btn-small back", onclick: goMatches }, "‹ All matches"),
     h("div", {},
       h("div", { class: "text-2xl font-black" }, m.map),
       // An unnamed match type is only a number, which tells the reader nothing.
@@ -109,11 +116,13 @@ function scoreboard(report) {
       picker || h("span", { class: "muted small" }, playedAt(m.timestamp))));
 }
 
-function goHome() {
-  setAddress("", true); // the map
+function goTo(screen) {
+  setAddress(screen, true);
   route();
   window.scrollTo(0, 0);
 }
+const goHome = () => goTo(""); // the overview
+const goMatches = () => goTo("matches");
 
 function render() {
   keepFocus($("dashboard"), paint);
@@ -133,6 +142,7 @@ function paint() {
     tabindex: id === state.tab ? 0 : -1,
     onclick: () => update({ tab: id }),
   }, label)));
+  $("tab-about").textContent = TABS.find(([id]) => id === state.tab)[4];
 
   setAddress(state.source === "sample" ? `sample/${state.tab}`
     : `match/${encodeURIComponent(report.match.id)}/${state.tab}`);
@@ -169,13 +179,13 @@ function jumpToRound(number) {
 }
 
 const home = createHome({
-  root: $("home"), dropzone: $("dropzone"), request, openMatch, openRound, setStatus, folderCard: web?.folderCard,
+  root: $("home"), welcome: $("welcome"), live: $("live"), openAdd, chooseFolder: () => choose("input-folder"),
+  request, openMatch, openRound, setStatus, site: web,
   navigate: (hash, push) => {
     if ($("landing").hidden) return;
     setAddress(hash, push);
     markScreen(hash.split("/")[0] || "map");
   },
-  dataActions: web?.dataActions,
 });
 
 function show(analysis, { matchId = null, tab = "overview", source = "match" }) {
@@ -185,6 +195,7 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
   $("landing").hidden = true;
   $("dashboard").hidden = false;
   markScreen("matches");
+  home.tell();
   // A step in the browser's history, so Back returns to where this was opened from.
   if (!location.hash.startsWith(`#${source}`)) history.pushState(null, "", `#${source}`);
   const found = analysis.matches.findIndex((r) => r.match.id === matchId);
@@ -198,6 +209,7 @@ function showHome(view = {}) {
   setStatus("");
   markScreen(view.view);
   home.show(view);
+  home.tell();
 }
 
 function openMatch(matchId, tab) {
@@ -221,14 +233,21 @@ let loading = 0;
 
 const setLoading = (step) => {
   loading += step;
-  for (const id of ["btn-sample", "btn-files", "btn-folder"]) $(id).disabled = loading > 0;
+  for (const button of document.querySelectorAll("#btn-add, [data-add], [data-example]")) button.disabled = loading > 0;
 };
+
+// An error sits at the top of the page, so bring the reader to it.
+function failed(message) {
+  setStatus(message, true);
+  window.scrollTo(0, 0);
+}
 
 // Resolves to what went wrong, or nothing.
 async function analyze(message, url, options, opened = {}) {
   const turn = ++visit;
   setLoading(1);
-  setStatus(message);
+  setStatus("");
+  busy("open", message);
   try {
     const analysis = await request(url, options);
     if (turn !== visit) return null; // they have gone elsewhere meanwhile
@@ -237,19 +256,21 @@ async function analyze(message, url, options, opened = {}) {
     return null;
   } catch (error) {
     if (turn !== visit) return null;
-    setStatus(error.message, true);
+    failed(error.message);
     return error.message;
   } finally {
     setLoading(-1);
+    if (!loading) idle("open");
   }
 }
 
-const loadSample = (tab) => analyze(web ? "Loading the demo match…" : "Parsing the sample replay…", "/api/sample",
+const loadSample = (tab) => analyze("Loading the example match…", "/api/sample",
   { method: "POST" }, { source: "sample", tab });
 
 // Show whatever the address names.
 async function route() {
   visit += 1;
+  idle("picker");
   const [screen, first, second, round] = readAddress();
   if (screen !== "sample" && !(screen === "match" && first)) {
     if (screen === "stats") showHome({ view: "stats", player: first || null });
@@ -267,15 +288,24 @@ async function route() {
   }
 }
 
-function upload(files) {
+const NO_REPLAYS = "There are no replay files there. Press “Add matches” and follow the steps: " +
+  "the folder is called MatchReplay, and the files in it end in .rec.";
+
+async function upload(files) {
   const replays = files.filter((f) => /\.(rec|zip)$/i.test(f.name));
   if (!replays.length) {
-    setStatus("No .rec or .zip files in that selection.", true);
+    failed(NO_REPLAYS);
     return;
   }
   const form = new FormData();
   replays.forEach((f) => form.append("files", f, f.name));
-  analyze(`Parsing ${replays.length} file(s)…`, "/api/upload", { method: "POST", body: form });
+  const what = `${replays.length} replay file${replays.length === 1 ? "" : "s"}`;
+  // The website reads round by round and can say how far it is.
+  const progress = (ev) => busy("open", `Reading ${what}: ${ev.detail.done} of ${ev.detail.total} rounds done…`,
+    ev.detail.done / ev.detail.total);
+  window.addEventListener("replay-progress", progress);
+  await analyze(`Reading ${what}…`, "/api/upload", { method: "POST", body: form });
+  window.removeEventListener("replay-progress", progress);
 }
 
 // A picked or dropped MatchReplay folder. In the browser it becomes the match
@@ -285,12 +315,15 @@ async function takeFolder(files) {
     upload(files);
     return;
   }
-  setStatus("Looking through the folder…");
+  setStatus("");
+  busy("folder", "Looking through the folder…");
   try {
     await web.connect(files);
   } catch (error) {
-    setStatus(error.message, true);
+    failed(error.message);
     return;
+  } finally {
+    idle("folder");
   }
   setAddress("");
   showHome({ view: "map" });
@@ -320,6 +353,20 @@ async function droppedFiles(transfer) {
   return (await Promise.all(entries.map(filesFromEntry))).flat();
 }
 
+function openAdd() {
+  idle("picker"); // in case the last file window closed without saying so
+  if (!$("add").open) $("add").showModal();
+}
+
+// The file window can take a while to appear and to list a big folder.
+function choose(input) {
+  $("add").close();
+  busy("picker", input === "input-folder"
+    ? "Choose your MatchReplay folder in the window that opened. A big folder takes a few seconds to list."
+    : "Choose your replay files in the window that opened.");
+  $(input).click();
+}
+
 function wireInputs() {
   document.addEventListener("keydown", tabKeys);
   $("btn-home").addEventListener("click", goHome);
@@ -331,24 +378,37 @@ function wireInputs() {
     });
   }
   window.addEventListener("popstate", route);
-  $("btn-sample").addEventListener("click", () => loadSample());
-  $("btn-files").addEventListener("click", () => $("input-files").click());
-  $("btn-folder").addEventListener("click", () => $("input-folder").click());
+  $("btn-add").addEventListener("click", openAdd);
+  $("add-close").addEventListener("click", () => $("add").close());
+  // A click on the dimmed page around the box closes it.
+  $("add").addEventListener("click", (ev) => { if (ev.target === $("add")) $("add").close(); });
+  for (const button of document.querySelectorAll("[data-add]")) button.addEventListener("click", openAdd);
+  for (const button of document.querySelectorAll("[data-example]")) button.addEventListener("click", () => loadSample());
+  $("btn-sample").addEventListener("click", () => {
+    $("add").close();
+    loadSample();
+  });
+  $("btn-files").addEventListener("click", () => choose("input-files"));
+  $("btn-folder").addEventListener("click", () => choose("input-folder"));
+  $("add-auto").hidden = Boolean(web); // only the installed app can find the folder itself
+  $("add-watch").hidden = !web?.canWatch;
+  $("btn-watch").addEventListener("click", () => {
+    $("add").close();
+    web.watchFolder(async () => {
+      goHome();
+      await home.refresh();
+    });
+  });
   for (const id of ["input-files", "input-folder"]) {
+    $(id).addEventListener("cancel", () => idle("picker"));
     $(id).addEventListener("change", (ev) => {
+      idle("picker");
       const files = [...ev.target.files];
       ev.target.value = "";
       if (id === "input-folder") takeFolder(files);
       else upload(files);
     });
   }
-  $("dropzone").addEventListener("click", () => $("input-files").click());
-  $("dropzone").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" || ev.key === " ") {
-      ev.preventDefault();
-      $("input-files").click();
-    }
-  });
 
   const overlay = $("drag-overlay");
   const hasFiles = (ev) => [...(ev.dataTransfer?.types || [])].includes("Files");
@@ -364,10 +424,11 @@ function wireInputs() {
     if (!hasFiles(ev)) return;
     ev.preventDefault();
     overlay.hidden = true;
+    $("add").close();
     try {
       takeFolder(await droppedFiles(ev.dataTransfer));
     } catch {
-      setStatus("Could not read the dropped items. Try the upload buttons.", true);
+      failed("Could not read the dropped items. Press “Add matches” to choose them instead.");
     }
   });
 }

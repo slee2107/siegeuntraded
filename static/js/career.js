@@ -7,9 +7,9 @@ import { impactCard, renderStats } from "./stats.js";
 const oneMatchNote = (rounds) => h("div", { class: "card space-y-2" },
   h("p", {}, `These numbers come from one match (${rounds} rounds), so expect zeros and big swings.`),
   h("p", { class: "muted small" },
-    "To see all your matches together, choose the whole MatchReplay folder, not one match inside it."),
+    "To see all your matches together, add your whole replay folder, not one match inside it."),
   h("button", { type: "button", class: "btn btn-primary self-start",
-    onclick: () => document.getElementById("input-folder").click() }, "Choose MatchReplay folder"));
+    onclick: () => document.getElementById("btn-add").click() }, "Add all your matches"));
 
 export function renderCareer({ career }) {
   const { progress, stats } = career;

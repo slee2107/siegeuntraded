@@ -99,7 +99,7 @@ function overview({ history, pick }) {
     return [
       h("div", { class: "panel-title" }, "Nothing to map yet"),
       h("p", { class: "muted small" },
-        "Open a match folder or drop .rec files. Your maps, teammates, operators and habits fill in as each match is read."),
+        "Add matches, and your maps, teammates, operators and habits fill in as each one is read."),
     ];
   }
   const counted = history.matches.filter((m) => m.yours);
@@ -250,7 +250,7 @@ export function renderMap({ history, selection, pick, open, openRound, viewPlaye
           item.level && h("span", { class: `meter level-${item.level}`, "aria-hidden": "true" }, h("i"), h("i"), h("i"))))), x, y)))
       : h("p", { class: "graph-empty" }, current.none),
     current.items.length > items.length && h("p", { class: "graph-more" },
-      `${current.items.length - items.length} more under Stats`));
+      `${current.items.length - items.length} more under My stats`));
 
   const panel = h("aside", { class: "panel", "aria-label": "Details", "aria-live": "polite" },
     chosen

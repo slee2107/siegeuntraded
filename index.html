@@ -22,17 +22,13 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
       <h1><button id="btn-home" class="brand" type="button" title="Your matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 21 10.5 2H15L8.5 21zM11 21l6.5-19H22l-6.5 19z"/></svg><span>Untraded</span></button></h1>
       <nav id="mainnav" class="mainnav" aria-label="Screens">
-        <button type="button" data-view="map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h6M11 12l6-6M11 12l6 6M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Map</span></button>
+        <button type="button" data-view="map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h6M11 12l6-6M11 12l6 6M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Overview</span></button>
         <button type="button" data-view="rounds"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 13a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Rounds</span></button>
         <button type="button" data-view="matches"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Matches</span></button>
-        <button type="button" data-view="stats"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V6M17 20v-11"/></svg><span>Stats</span></button>
+        <button type="button" data-view="stats"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V6M17 20v-11"/></svg><span>My stats</span></button>
       </nav>
       <div id="ai-status" title="Coaching engine" hidden></div>
-      <div class="ml-auto flex flex-wrap gap-2">
-        <button id="btn-sample" class="btn btn-primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Try a demo match</span></button>
-        <button id="btn-files" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>Open files</span></button>
-        <button id="btn-folder" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Open folder</span></button>
-      </div>
+      <button id="btn-add" class="btn btn-primary ml-auto" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add matches</span></button>
       <input id="input-files" type="file" multiple accept=".rec,.zip" hidden>
       <input id="input-folder" type="file" webkitdirectory multiple hidden>
     </div>
@@ -40,22 +36,32 @@
 
   <main class="max-w-7xl mx-auto px-4 py-6">
     <div id="status" class="status" role="status" hidden></div>
+    <div id="live" class="live" role="status" hidden></div>
 
     <section id="landing" class="space-y-3">
-      <div id="home" class="space-y-3">
-        <div id="boot" class="card muted">Starting the analyzer… the first visit downloads about 7 MB.</div>
-      </div>
-      <div id="dropzone" class="dropzone" tabindex="0" role="button">
+      <div id="welcome" class="card welcome" hidden>
         <h2>Find what’s losing you rounds</h2>
-        <p class="muted mt-3">Drop a Rainbow Six Siege <code>.rec</code> file, a zipped match folder, or whole
-          <code>Match-…</code> folders here. Your maps, teammates, habits and rounds are mapped from what you give it.</p>
-        <p class="muted mt-1">Replays are read in your browser and never leave your computer.</p>
+        <p>Siege saves a replay of your matches on your PC. Untraded reads them and shows your stats and the mistakes you repeat.</p>
+        <ol class="steps">
+          <li><strong>Add your matches.</strong> Press the button and follow the steps to find your replay folder.</li>
+          <li><strong>Wait while they are read.</strong> A bar at the bottom of the screen shows how far it has got.</li>
+          <li><strong>See what to work on.</strong> Overview names your most costly habit; Matches explains why you won or lost each one.</li>
+        </ol>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-primary" data-add>Add matches</button>
+          <button type="button" class="btn" data-example>See an example first</button>
+        </div>
+        <p class="muted small">Replays are read in your browser and never leave your computer.</p>
+      </div>
+      <div id="home" class="space-y-3">
+        <div id="boot" class="card muted boot" role="status"><span class="spinner" aria-hidden="true"></span>Starting the analyzer… this takes a few seconds. The first visit downloads about 7 MB.</div>
       </div>
     </section>
 
     <section id="dashboard" hidden>
       <div id="scoreboard"></div>
       <nav id="tabs" class="tabs" role="tablist"></nav>
+      <p id="tab-about" class="muted small about"></p>
       <div id="view"></div>
     </section>
 
@@ -72,6 +78,45 @@
       </dl>
     </details>
   </main>
+
+  <dialog id="add" class="add" aria-labelledby="add-title">
+    <div class="add-head">
+      <h2 id="add-title">Add your matches</h2>
+      <button type="button" id="add-close" class="btn btn-small">Close</button>
+    </div>
+    <section class="add-option">
+      <h3>Your whole replay folder <span class="muted small">best choice</span></h3>
+      <p class="muted small">Every match Siege has saved, so your habits and stats come from all of them.</p>
+      <ol class="steps">
+        <li>In Steam, right-click <strong>Rainbow Six Siege</strong>, then <strong>Manage</strong> and <strong>Browse local files</strong>. (Not on Steam? Open the folder Siege is installed in.)</li>
+        <li>Open the <code>MatchReplay</code> folder. Click the address bar at the top of that window and copy it.</li>
+        <li>Press <strong>Choose replay folder</strong> below. Paste into the address bar of the window that opens, press <kbd>Enter</kbd>, then press <strong>Upload</strong> or <strong>Select Folder</strong>.</li>
+      </ol>
+      <button type="button" id="btn-folder" class="btn btn-primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Choose replay folder</span></button>
+      <p class="muted small">Your browser may call this an “upload” and ask you to confirm. The files are read on this computer and are not sent anywhere.</p>
+      <div id="add-watch" class="add-watch" hidden>
+        <p class="small"><strong>Want matches to appear while you play?</strong> <span class="muted">Let the page watch the folder instead. It then picks up each round after it ends. Browsers refuse folders inside Program Files, which is where Steam installs unless you chose another drive.</span></p>
+        <button type="button" id="btn-watch" class="btn">Watch my replay folder</button>
+      </div>
+      <p id="add-auto" class="muted small">You may not need to: this app looks for Siege’s folder itself and reads new matches as you play.</p>
+    </section>
+    <section class="add-option">
+      <h3>One match, or a few rounds</h3>
+      <p class="muted small">In <code>MatchReplay</code>, each <code>Match-…</code> folder is one match and each <code>.rec</code> file in it is one round. Open one, press <kbd>Ctrl</kbd> + <kbd>A</kbd> to select every round, then <strong>Open</strong>. A zipped match folder works too, and you can drag files anywhere onto this page.</p>
+      <button type="button" id="btn-files" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>Choose replay files</span></button>
+    </section>
+    <section class="add-option">
+      <h3>No replays to hand?</h3>
+      <p class="muted small">Look around with an example match. It is not added to your history.</p>
+      <button type="button" id="btn-sample" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Show an example match</span></button>
+    </section>
+  </dialog>
+
+  <div id="busy" class="busy" role="status" aria-live="polite" hidden>
+    <span class="spinner" aria-hidden="true"></span>
+    <span class="busy-text"></span>
+    <div class="progress"><div></div></div>
+  </div>
 
   <footer class="max-w-7xl mx-auto px-4 pb-6 muted small">
     An unofficial fan tool, not affiliated with or endorsed by Ubisoft. Replays are read on your device and are

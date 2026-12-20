@@ -6,7 +6,7 @@ const site = new URL("../../", import.meta.url);
 
 const boot = (async () => {
   const py = await loadPyodide({ indexURL: new URL("pyodide/", site).href });
-  const response = await fetch(new URL("py/backend-70166f130725.zip", site));
+  const response = await fetch(new URL("py/backend-28ee78405904.zip", site));
   if (!response.ok) throw new Error(`could not download the analyzer (${response.status})`);
   py.unpackArchive(await response.arrayBuffer(), "zip", { extractDir: "/app" });
   py.FS.mkdirTree("/data");

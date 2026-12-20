@@ -47,7 +47,7 @@ export function dataCard({ request, saved, open, onToggle, reload, extra = null 
   };
 
   return h("details", { class: "card", open: open || null, ontoggle: (ev) => onToggle(ev.target.open) },
-    h("summary", {}, h("span", { class: "muted small" }, "Your saved data")),
+    h("summary", {}, h("span", { class: "muted small" }, "Back up or restore your matches")),
     h("div", { class: "mt-2 space-y-2" },
       h("p", { class: "muted small" },
         "A backup holds your analyzed matches and notes. Use it to keep them safe or to move them to another browser or PC."),

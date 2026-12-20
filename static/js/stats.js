@@ -213,7 +213,7 @@ function spawnCard(stats) {
 export function renderStats(data, { pick = null, filter = {}, narrow = null, open = null } = {}) {
   const { stats } = data;
   if (!stats) {
-    if (!filter.map && !filter.last) return h("div", { class: "card muted" }, "No stats yet. Analyze a match first.");
+    if (!filter.map && !filter.last) return h("div", { class: "card muted" }, "No stats yet. They appear once a match has been read.");
     return h("div", { class: "card space-y-2" },
       h("p", { class: "muted" }, "No rounds for this player on that map."),
       h("button", { type: "button", class: "btn", onclick: () => narrow({ map: "", last: "" }) }, "Show all matches"));

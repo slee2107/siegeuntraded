@@ -14,7 +14,7 @@ const PARSE_TIMEOUT_MS = 90000; // per round, like the local app
 
 // --- the analyzer worker -----------------------------------------------------
 
-const engine = new Worker(new URL("./engine-worker-70166f130725.js", import.meta.url), { type: "module" });
+const engine = new Worker(new URL("./engine-worker-28ee78405904.js", import.meta.url), { type: "module" });
 const waiting = new Map();
 let calls = 0;
 let broken = "";
@@ -100,9 +100,12 @@ function pump() {
 
 // files: [{name, size, arrayBuffer()}] -> what the analyzer expects, in file order.
 async function parseFiles(files) {
+  let done = 0;
   const results = await Promise.all(files.map(async (file) => {
-    if (file.size > MAX_REC_BYTES) return { name: file.name, error: "file is too large" };
-    return { name: file.name, ...(await parseFile(file)) };
+    const result = file.size > MAX_REC_BYTES ? { error: "file is too large" } : await parseFile(file);
+    done += 1;
+    window.dispatchEvent(new CustomEvent("replay-progress", { detail: { done, total: files.length } }));
+    return { name: file.name, ...result };
   }));
   return {
     files: results.filter((r) => r.json).map((r) => ({ name: r.name, json: r.json })),
@@ -171,17 +174,6 @@ async function reconnect(reload) {
   if ((await watch.askPermission(watched)) === "granted") await useWatched(watched, reload);
 }
 
-function watchControls(connected, reload) {
-  if (!watch.supported) return null;
-  if (watched && !allowed) {
-    return h("button", { type: "button", class: "btn btn-primary", onclick: () => reconnect(reload) },
-      `Reconnect ${watched.name}`);
-  }
-  return !watched && h("button", { type: "button", class: "btn", onclick: () => watchFolder(reload),
-    title: "New matches then appear by themselves. Browsers do not allow this for folders inside Program Files." },
-    connected ? "Keep watching a folder" : "Choose and keep watching");
-}
-
 export const web = {
   // True if these look like the game's match folders (more than one match).
   isReplayFolder(files) {
@@ -197,33 +189,15 @@ export const web = {
     await connectFiles(files);
   },
 
-  folderCard(library, saved, reload) {
-    const connected = library.matches.length > 0;
-    const watching = watched && allowed;
-    const pick = () => document.getElementById("input-folder").click();
-    return h("div", { class: "card space-y-2" },
-      h("h2", { class: "card-title" }, saved > 0 && !connected ? "Played since your last visit?" : "Your replays"),
-      h("p", { class: "small" }, watching
-        ? `Watching ${watched.name} (${library.matches.length} matches found). New matches appear here by themselves.`
-        : watched
-          ? `Click to let the page read ${watched.name} again and add your new matches.`
-          : connected
-        ? `Reading ${library.roots.join(" · ")} (${library.matches.length} matches found). Choose it again after you play to pick up new matches.`
-        : saved > 0
-          ? `Choose your MatchReplay folder again to add your new matches.${watch.supported
-            ? " Or use “Choose and keep watching” once, and the page will remember it."
-            : " This browser cannot remember it."}`
-          : "Choose your MatchReplay folder to analyze every match the game saved. It is inside the game's install folder, for example:"),
-      !connected && !saved && !watched && h("p", { class: "muted small" }, h("code", {},
-        "Steam\\steamapps\\common\\Tom Clancy's Rainbow Six Siege\\MatchReplay")),
-      h("div", { class: "flex flex-wrap gap-2" },
-        h("button", { type: "button", class: connected || watched ? "btn" : "btn btn-primary", onclick: pick },
-          connected || watched ? "Choose a folder again" : "Choose MatchReplay folder"),
-        watchControls(connected, reload)),
-      h("p", { class: "muted small" },
-        "Your browser may call this an “upload”. The files are read on this device and are not sent anywhere. " +
-        "Results are saved in this browser only."));
-  },
+  // Whether new matches will be seen without the folder being chosen again.
+  folderState: () => ({
+    watching: Boolean(watched && allowed),
+    reconnect: watched && !allowed ? watched.name : "",
+    canWatch: watch.supported,
+  }),
+  canWatch: watch.supported,
+  watchFolder,
+  reconnect,
 
   dataActions(saved) {
     return saved > 0 && h("button", { type: "button", class: "btn", onclick: clearData }, "Delete my saved data");
@@ -264,7 +238,7 @@ async function uploadedFiles(form) {
     files.push(...unzipped.files.map((f) => ({ name: f.name, size: f.bytes.byteLength, arrayBuffer: async () => f.bytes })));
   }
   if (files.length > MAX_REPLAYS) {
-    throw new Error(`Too many replay files (limit ${MAX_REPLAYS}). Use "Open folder" on your MatchReplay folder instead.`);
+    throw new Error(`Too many replay files (limit ${MAX_REPLAYS}). Press “Add matches” and choose your whole replay folder instead.`);
   }
   return files;
 }

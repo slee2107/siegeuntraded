@@ -130,6 +130,7 @@ export function renderCloud({ rounds, matches, view, change, openRound, narrow }
 
   const present = new Set(rounds.map(colouring.of));
   const legend = h("div", { class: "legend" },
+    h("span", { class: "muted small" }, "Colour the dots by"),
     h("div", { class: "segmented", role: "group", "aria-label": "Colour the dots by" },
       Object.entries(COLOURS).map(([id, c]) => h("button", { type: "button", "aria-pressed": String(c === colouring),
         onclick: () => change({ colour: id, only: null }) }, c.label))),
