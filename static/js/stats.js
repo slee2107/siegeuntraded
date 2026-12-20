@@ -9,7 +9,7 @@ const MOMENTS = {
   first_death: (who) => (who ? `${who} dies first` : "You die first"),
   team_first: (who) => (who ? "Their team gets the first pick" : "Your team gets the first pick"),
   early_death: (who) => (who ? `${who} is dead within 30 seconds` : "You are dead within 30 seconds"),
-  traded: (who) => (who ? "Their death is traded" : "Your death is traded"),
+  traded: (who) => (who ? "Their death is avenged" : "Your death is avenged"),
 };
 
 // How the round win rate moves with a few moments. `who` is empty for yourself.
@@ -147,7 +147,7 @@ function headline(stats, yours) {
     ["K/D", fmtNum(overall.kd), you(`${overall.kills} kills, ${overall.deaths} deaths`, (y) => fmtNum(y.overall.kd))],
     ["Kills per round", fmtNum(overall.kills_per_round), you("enemy kills only", (y) => fmtNum(y.overall.kills_per_round))],
     ["Headshots", fmtPct(overall.hs_pct), you("of kills", (y) => fmtPct(y.overall.hs_pct))],
-    ["KOST", fmtPct(overall.kost), you("kill, objective, survive or trade", (y) => fmtPct(y.overall.kost))],
+    ["KOST", fmtPct(overall.kost), you("kill, objective, survived or avenged", (y) => fmtPct(y.overall.kost))],
     ["Survived", fmtPct(overall.survival), you("of rounds", (y) => fmtPct(y.overall.survival))],
     ["Entry duels", `${overall.entry_kills}–${overall.entry_deaths}`,
       you(entries ? `${Math.round((100 * overall.entry_kills) / entries)}% of first fights won` : "no first fights yet",
@@ -173,7 +173,7 @@ function highlights(stats) {
     card("Teamplay", sortable("teamplay", [
       { title: "What", value: (r) => r[0] },
       { title: "Count", value: (r) => r[1] },
-    ], [["Trade kills", overall.trade_kills], ["Deaths a teammate traded", overall.traded_deaths],
+    ], [["Revenge kills", overall.trade_kills], ["Deaths a teammate avenged", overall.traded_deaths],
       ["Teamkills", overall.teamkills]])));
 }
 

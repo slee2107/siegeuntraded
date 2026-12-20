@@ -51,11 +51,11 @@ function branches({ history }) {
   const review = (history?.review || []).map((r) => ({ id: `${r.id} ${r.round}`, name: `${r.map}, round ${r.round}`,
     meta: when(r.timestamp), review: r, level: null }));
   return [
-    { id: "maps", label: "Maps played", items: maps, none: "Maps appear once a match has been analyzed." },
-    { id: "mates", label: "Regular teammates", items: mates, none: "Nobody yet has played two of your saved matches with you." },
-    { id: "operators", label: "Operators used", items: operators, none: "Your operators appear once a match has been analyzed." },
-    { id: "habits", label: "Costly habits", items: habits, none: "No recurring mistake found." },
-    { id: "review", label: "Rounds to re-watch", items: review, none: "No lost round stands out in your newest matches." },
+    { id: "maps", hue: "hue-blue", label: "Maps played", items: maps, none: "Maps appear once a match has been analyzed." },
+    { id: "mates", hue: "hue-gold", label: "Regular teammates", items: mates, none: "Nobody yet has played two of your saved matches with you." },
+    { id: "operators", hue: "hue-violet", label: "Operators used", items: operators, none: "Your operators appear once a match has been analyzed." },
+    { id: "habits", hue: "hue-red", label: "Costly habits", items: habits, none: "No recurring mistake found." },
+    { id: "review", hue: "hue-green", label: "Rounds to re-watch", items: review, none: "No lost round stands out in your newest matches." },
   ];
 }
 
@@ -111,7 +111,7 @@ function overview({ history }) {
     ["Matches", `${record[0]}–${record[1]}${record[2] ? `–${record[2]}` : ""}`,
       history.saved > history.matches.length ? `newest ${history.matches.length} of ${history.saved}` : "won and lost"],
     ["K/D", fmtNum(deaths ? kills / deaths : kills), `${kills} kills, ${deaths} deaths`],
-    ["KOST", fmtPct(share(rounds.filter((r) => r.kost).length, rounds.length)), "kill, objective, survive or trade"],
+    ["KOST", fmtPct(share(rounds.filter((r) => r.kost).length, rounds.length)), "kill, objective, survived or avenged"],
     ["Survived", fmtPct(share(rounds.filter((r) => r.survived).length, rounds.length)), `of ${plural(rounds.length, "round")}`],
   ]);
   const focus = progress?.focus;
@@ -156,7 +156,7 @@ const DETAIL = {
     return [
       h("div", { class: "panel-figure" }, h("span", { class: "big num" }, fmtPct(m.win_rate)),
         h("span", { class: "muted small" }, `of ${m.rounds} rounds together won`)),
-      facts([["Traded you", m.traded_you, "within 5 seconds"], ["You traded them", m.you_traded, "within 5 seconds"]]),
+      facts([["Avenged you", m.traded_you, "within 5 seconds"], ["You avenged them", m.you_traded, "within 5 seconds"]]),
       h("button", { type: "button", class: "btn", onclick: () => viewPlayer(m.id) }, "See their stats"),
     ];
   },
@@ -193,12 +193,13 @@ const DETAIL = {
 };
 
 function links(shown, leaves, chosen) {
+  const current = shown.find((b) => b.chosen);
   const curve = (x1, y1, x2, y2, cls) => svg("path", {
     d: `M${x1},${y1} C${x1 + (x2 - x1) * 0.5},${y1} ${x2 - (x2 - x1) * 0.6},${y2} ${x2},${y2}`, class: cls });
   return svg("svg", { class: "links", viewBox: `0 0 ${WIDTH} ${HEIGHT}`, preserveAspectRatio: "none", "aria-hidden": "true" },
-    shown.map((b) => curve(ORB_END, MIDDLE, BRANCH_X, b.y, b.chosen ? "chosen" : "")),
-    leaves.map((leaf) => curve(BRANCH_END, shown.find((b) => b.chosen).y, leaf.x, leaf.y,
-      leaf.item.id === chosen ? "chosen" : "")));
+    shown.map((b) => curve(ORB_END, MIDDLE, BRANCH_X, b.y, `${b.hue}${b.chosen ? " chosen" : ""}`)),
+    leaves.map((leaf) => curve(BRANCH_END, current.y, leaf.x, leaf.y,
+      `${current.hue}${leaf.item.id === chosen ? " chosen" : ""}`)));
 }
 
 const place = (element, x, y) => {
@@ -232,12 +233,12 @@ export function renderMap({ history, selection, pick, open, openRound, viewPlaye
   const graph = h("div", { class: "graph" },
     links(shown, leaves, chosen?.id),
     orb,
-    h("div", { class: "branches" }, shown.map((b) => place(h("button", { type: "button", class: "branch",
+    h("div", { class: "branches" }, shown.map((b) => place(h("button", { type: "button", class: `branch ${b.hue}`,
       "aria-pressed": String(b.chosen), onclick: () => pick({ branch: b.id, leaf: null }) },
     h("span", { class: "count num" }, history?.matches.length ? b.items.length : "–"),
     h("span", { class: "name" }, b.label)), BRANCH_X, b.y))),
     leaves.length
-      ? h("div", { class: "leaves" }, leaves.map(({ item, x, y }) => place(h("button", { type: "button", class: "leaf",
+      ? h("div", { class: "leaves" }, leaves.map(({ item, x, y }) => place(h("button", { type: "button", class: `leaf ${current.hue}`,
         "aria-pressed": String(item === chosen), onclick: () => pick({ branch: current.id, leaf: item.id }) },
       h("span", { class: "node", "aria-hidden": "true" }),
       h("span", { class: "leaf-text" },

@@ -78,7 +78,7 @@ function trendCharts(progress) {
     data: { labels, datasets: [
       { label: "KOST %", data: lines.map((m) => m.kost), borderColor: COLORS.you, backgroundColor: COLORS.you,
         borderWidth: 2, pointRadius: 4, pointStyle: "circle" },
-      { label: "Survival %", data: lines.map((m) => m.survival), borderColor: "#2aa893", backgroundColor: "#2aa893",
+      { label: "Survival %", data: lines.map((m) => m.survival), borderColor: "#12998f", backgroundColor: "#12998f",
         borderWidth: 2, pointRadius: 5, pointStyle: "rectRot" },
     ] },
     options: { interaction: { mode: "index", intersect: false },
@@ -91,7 +91,7 @@ function trendCharts(progress) {
   const perMatch = lines.map((m) => m.habits[focus.type] || 0);
   const habit = chartCard(`Focus habit per match: ${focus.title.toLowerCase()}`, {
     type: "bar",
-    data: { labels, datasets: [{ data: perMatch, backgroundColor: "#bd8b2c", maxBarThickness: 24, borderRadius: 4 }] },
+    data: { labels, datasets: [{ data: perMatch, backgroundColor: "#b58a14", maxBarThickness: 24, borderRadius: 4 }] },
     options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { title } } } },
   }, { headers: ["Match", "Map", "Count", "Rounds"], height: 230,
@@ -276,7 +276,7 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
           h("strong", { class: "num" }, `${m.score[0]}–${m.score[1]}`)),
         h("span", { class: "muted small num" }, !m.you ? "not on a team"
           : `${m.yours ? "" : `${m.you.name}: `}${m.you.kills}–${m.you.deaths} K–D · ${fmtPct(m.you.kost)} KOST`),
-        h("span", { class: "muted small num" }, `${m.leaks} big ${m.leaks === 1 ? "leak" : "leaks"}`),
+        h("span", { class: "muted small num" }, `${m.leaks} big ${m.leaks === 1 ? "mistake" : "mistakes"}`),
         h("span", { class: "match-go", "aria-hidden": "true" }, "›")),
       h("button", { type: "button", class: "btn btn-small", "aria-label": `Remove ${m.map} from history`,
         onclick: () => {

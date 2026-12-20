@@ -210,7 +210,9 @@ export const web = {
           : connected
         ? `Reading ${library.roots.join(" · ")} (${library.matches.length} matches found). Choose it again after you play to pick up new matches.`
         : saved > 0
-          ? "Choose your MatchReplay folder again to add your new matches. Browsers do not let a page remember it."
+          ? `Choose your MatchReplay folder again to add your new matches.${watch.supported
+            ? " Or use “Choose and keep watching” once, and the page will remember it."
+            : " This browser cannot remember it."}`
           : "Choose your MatchReplay folder to analyze every match the game saved. It is inside the game's install folder, for example:"),
       !connected && !saved && !watched && h("p", { class: "muted small" }, h("code", {},
         "Steam\\steamapps\\common\\Tom Clancy's Rainbow Six Siege\\MatchReplay")),

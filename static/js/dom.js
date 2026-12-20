@@ -94,9 +94,10 @@ export function segmented(options, current, onPick) {
 export function leakItem(report, leak, onJump) {
   return h("div", { class: `leak ${leak.severity}` },
     h("div", { class: "flex flex-wrap items-center gap-2" },
-      dot(report, leak.team),
       h("strong", {}, leak.title),
-      h("span", { class: "chip" }, leak.severity === "high" ? "high" : "medium"),
+      h("span", { class: "chip" }, leak.severity === "high" ? "costly" : "minor"),
+      // The text names players, so say when one of them is the reader.
+      leak.players.includes(report.match.recorder) && h("span", { class: "chip" }, "includes you"),
       h("span", { class: "chip num" }, `Round ${leak.round} · ${leak.time}`),
       onJump && h("button", { type: "button", class: "btn btn-small ml-auto", onclick: () => onJump(leak.round) }, "View round")),
     h("div", { class: "muted small mt-1" }, leak.detail));

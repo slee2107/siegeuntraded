@@ -5,8 +5,8 @@ import { COLORS } from "./charts.js";
 const WIDTH = 1000;
 const PAD = 40;
 const ROW = 30;
-const INK = "#e8f0ee";
-const LINE = "#22383a";
+const INK = "#f4f4f0";
+const LINE = "#27272e";
 const COLUMNS = [["Player", 0], ["K", 360], ["D", 430], ["K/D", 500], ["HS%", 590], ["KOST", 690], ["Open", 790], ["Clutch", 865]];
 
 const font = (size, weight = 400) => `${weight} ${size}px Figtree, "Segoe UI", system-ui, sans-serif`;
@@ -66,7 +66,7 @@ export function cardImage(report, content) {
 
   const half = (WIDTH - 2 * PAD) / 2;
   text("Highlights", PAD, y + 8, { weight: 700 });
-  text("Leaks to plug", PAD + half, y + 8, { weight: 700 });
+  text("Mistakes to fix", PAD + half, y + 8, { weight: 700 });
   content.highlights.forEach((line, i) => text(line, PAD, y + 8 + ROW * (i + 1), { size: 15, max: half - 20 }));
   content.leaks.forEach((line, i) => text(line, PAD + half, y + 8 + ROW * (i + 1), { size: 15, max: half }));
   return canvas;

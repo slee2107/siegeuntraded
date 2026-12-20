@@ -6,9 +6,9 @@ function highlights(report) {
   const team = report.players.filter((p) => p.team === report.match.recorder_team);
   const best = (key) => [...team].sort((a, b) => (b[key] ?? 0) - (a[key] ?? 0) || b.kills - a.kills)[0];
   return [
-    ["MVP (KOST)", best("kost"), (p) => `${fmtPct(p.kost)} KOST, ${p.kills}-${p.deaths}`],
+    ["MVP", best("kost"), (p) => `useful in ${fmtPct(p.kost)} of rounds, ${p.kills}-${p.deaths}`],
     ["Top fragger", best("kills"), (p) => `${p.kills} kills`],
-    ["Entry", best("opening_kills"), (p) => `${p.opening_kills} opening kills`],
+    ["First kills", best("opening_kills"), (p) => `${p.opening_kills} rounds opened`],
   ];
 }
 
@@ -26,7 +26,7 @@ function summaryText(report) {
   const k = report.teams[you].kpis;
   const lines = [
     `**Untraded | ${m.map} ${m.score[you]}-${m.score[1 - you]}${m.overtime ? " (OT)" : ""}**`,
-    `Round win ${fmtPct(k.round_win_rate.pct)} · Opening K/D ${fmtNum(k.opening.kd)} · Trades ${fmtPct(k.trade_efficiency.pct)} · Man-adv ${fmtPct(k.man_advantage.pct)}`,
+    `Round win ${fmtPct(k.round_win_rate.pct)} · First-kill K/D ${fmtNum(k.opening.kd)} · Deaths avenged ${fmtPct(k.trade_efficiency.pct)} · Won when ahead ${fmtPct(k.man_advantage.pct)}`,
     "```",
     ...report.players.filter((p) => p.team === you).map((p) =>
       `${p.name.padEnd(18)} ${String(p.kills).padStart(2)}-${String(p.deaths).padEnd(2)}  KOST ${fmtPct(p.kost)}`),
@@ -81,8 +81,8 @@ export function renderReportCard(ctx) {
     h("div", { class: "muted small" }, label), h("div", { class: "text-2xl font-extrabold" }, value));
 
   const subtitle = `${new Date(m.timestamp).toLocaleDateString()} · ${m.game_mode} · ${m.rounds_played} rounds${m.overtime ? " · overtime" : ""}`;
-  const stats = [["Round win", fmtPct(k.round_win_rate.pct)], ["Opening K/D", fmtNum(k.opening.kd)],
-    ["Trade efficiency", fmtPct(k.trade_efficiency.pct)], ["Man-adv. conversion", fmtPct(k.man_advantage.pct)]];
+  const stats = [["Round win", fmtPct(k.round_win_rate.pct)], ["First-kill K/D", fmtNum(k.opening.kd)],
+    ["Deaths avenged", fmtPct(k.trade_efficiency.pct)], ["Won when ahead", fmtPct(k.man_advantage.pct)]];
   const picture = () => toPng(cardImage(report, {
     result, subtitle, stats,
     highlights: highlights(report).map(([label, p, text]) => `${label}: ${p.name} (${text(p)})`),
@@ -118,6 +118,6 @@ export function renderReportCard(ctx) {
         h("div", {}, h("h3", { class: "font-bold mb-1" }, "Highlights"),
           highlights(report).map(([label, p, text]) => h("div", { class: "small" },
             h("span", { class: "muted" }, `${label}: `), `${p.name} (${text(p)})`))),
-        h("div", {}, h("h3", { class: "font-bold mb-1" }, "Leaks to plug"),
+        h("div", {}, h("h3", { class: "font-bold mb-1" }, "Mistakes to fix"),
           leakCounts(report).slice(0, 4).map(([title, n]) => h("div", { class: "small" }, `${title} ×${n}`))))));
 }

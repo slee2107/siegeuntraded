@@ -10,13 +10,13 @@ import { renderCareer } from "./career.js";
 import { request, web } from "./transport.js";
 
 const TABS = [
-  ["overview", "Overview", renderOverview],
-  ["rounds", "Round timeline", renderRounds],
+  ["overview", "Summary", renderOverview],
+  ["rounds", "Round by round", renderRounds],
   ["players", "Players", renderPlayers],
-  ["card", "Report card", renderReportCard],
-  ["trends", "Trends", renderTrends],
+  ["card", "Share", renderReportCard],
+  ["trends", "Across matches", renderTrends],
   // Only for freshly loaded replays and the demo: saved matches have this on the home screen.
-  ["career", "Coaching & stats", renderCareer, (analysis) => Boolean(analysis.career)],
+  ["career", "Coaching", renderCareer, (analysis) => Boolean(analysis.career)],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -77,6 +77,7 @@ function scoreboard(report) {
     `${r.match.map} ${r.match.score[r.match.recorder_team]}-${r.match.score[1 - r.match.recorder_team]}`)));
 
   return h("div", { class: "card scoreboard" },
+    h("button", { type: "button", class: "btn btn-small back", onclick: goHome }, "‹ Back to your matches"),
     h("div", {},
       h("div", { class: "text-2xl font-black" }, m.map),
       // An unnamed match type is only a number, which tells the reader nothing.
@@ -92,6 +93,12 @@ function scoreboard(report) {
     h("div", { class: "flex items-center gap-2" },
       h("span", { class: `chip ${result === "Victory" ? "chip-win" : result === "Defeat" ? "chip-loss" : ""}` }, result),
       picker));
+}
+
+function goHome() {
+  setAddress("", true); // the map
+  route();
+  window.scrollTo(0, 0);
 }
 
 function render() {
@@ -295,10 +302,7 @@ async function droppedFiles(transfer) {
 
 function wireInputs() {
   document.addEventListener("keydown", tabKeys);
-  $("btn-home").addEventListener("click", () => {
-    setAddress("", true); // the map
-    route();
-  });
+  $("btn-home").addEventListener("click", goHome);
   window.addEventListener("popstate", route);
   $("btn-sample").addEventListener("click", () => loadSample());
   $("btn-files").addEventListener("click", () => $("input-files").click());

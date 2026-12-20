@@ -5,11 +5,15 @@ const teamColor = (report, team) => (team === report.match.recorder_team ? COLOR
 
 function kpiRow(team) {
   const k = team.kpis;
+  const firsts = k.opening.kills + k.opening.deaths;
   return statStrip([
-    ["Round win rate", fmtPct(k.round_win_rate.pct), `${k.round_win_rate.won} of ${k.round_win_rate.played} rounds`],
-    ["Opening K/D", fmtNum(k.opening.kd), `${k.opening.kills} opening kills, ${k.opening.deaths} opening deaths`],
-    ["Trade efficiency", fmtPct(k.trade_efficiency.pct), `${k.trade_efficiency.traded} of ${k.trade_efficiency.deaths} deaths refragged in 5s`],
-    ["Man-advantage conversion", fmtPct(k.man_advantage.pct), `${k.man_advantage.converted} of ${k.man_advantage.had} rounds at +2 or better`],
+    ["Rounds won", fmtPct(k.round_win_rate.pct), `${k.round_win_rate.won} of ${k.round_win_rate.played} rounds`],
+    ["Got the first kill", fmtPct(firsts ? Math.round((100 * k.opening.kills) / firsts) : null),
+      `${k.opening.kills} of ${firsts} rounds`],
+    ["Deaths avenged", fmtPct(k.trade_efficiency.pct),
+      `${k.trade_efficiency.traded} of ${k.trade_efficiency.deaths}: a teammate killed the killer within 5 seconds`],
+    ["Won when ahead", fmtPct(k.man_advantage.pct),
+      `${k.man_advantage.converted} of ${k.man_advantage.had} rounds with 2 or more extra players alive`],
   ]);
 }
 
@@ -44,12 +48,12 @@ function winProbability(report, team) {
     },
     plugins: [referenceLine("y", 50, "even")],
   }, { headers: ["Round", "Result", "How it ended"], rows, cls: "lg:col-span-2",
-    extra: h("span", { class: "muted small" }, "Heuristic estimate from man count, side and plant") });
+    extra: h("span", { class: "muted small" }, "A rough estimate from players alive, side and plant") });
 }
 
 function scoreDifferential(report, team) {
   const series = report.teams[team].momentum.series;
-  return chartCard("Momentum: round differential", {
+  return chartCard("Rounds ahead or behind", {
     type: "bar",
     data: {
       labels: series.map((s) => `R${s.round}`),
@@ -57,8 +61,8 @@ function scoreDifferential(report, team) {
         backgroundColor: series.map((s) => teamColor(report, s.differential >= 0 ? team : 1 - team)) }],
     },
     options: { scales: { y: { ticks: { stepSize: 1, precision: 0 } } }, plugins: { legend: { display: false }, tooltip: { callbacks: {
-      label: (item) => ` ${series[item.dataIndex].won ? "Won" : "Lost"} the round, differential ${item.raw > 0 ? "+" : ""}${item.raw}` } } } },
-  }, { headers: ["Round", "Result", "Differential"],
+      label: (item) => ` ${series[item.dataIndex].won ? "Won" : "Lost"} the round, score gap ${item.raw > 0 ? "+" : ""}${item.raw}` } } } },
+  }, { headers: ["Round", "Result", "Score gap"],
     rows: series.map((s) => [`R${s.round}`, s.won ? "Won" : "Lost", s.differential]) });
 }
 
@@ -67,7 +71,7 @@ function kostChart(report) {
   const dataset = (team, label, color) => ({ label, backgroundColor: color, maxBarThickness: 16, borderRadius: 4,
     data: players.map((p) => (p.team === team ? p.kost : null)), skipNull: true });
   const you = report.match.recorder_team;
-  return chartCard("KOST % across the lobby", {
+  return chartCard("Useful rounds per player (KOST)", {
     type: "bar",
     data: { labels: players.map((p) => p.name),
       datasets: [dataset(you, "Your team", COLORS.you), dataset(1 - you, "Enemy team", COLORS.enemy)] },
@@ -76,6 +80,7 @@ function kostChart(report) {
       plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } } } },
     plugins: [referenceLine("x", 70, "70% target"), barValues((v) => `${v}%`)],
   }, { headers: ["Player", "Team", "KOST", "Rounds"], height: 340,
+    extra: h("span", { class: "muted small" }, "Got a kill, helped the objective, survived or was avenged"),
     rows: players.map((p) => [p.name, teamLabel(report, p.team), fmtPct(p.kost), p.rounds]) });
 }
 
@@ -110,33 +115,34 @@ function operatorChart(report, team) {
 function roundStrip(report, team, jumpToRound) {
   return h("div", { class: "round-strip", "aria-label": "Round results" }, report.rounds.map((round) => {
     const result = round.winner === null ? "none" : round.winner === team ? "won" : "lost";
-    const mark = result === "won" ? "✔" : result === "lost" ? "✖" : "?";
+    const mark = result === "won" ? "Won" : result === "lost" ? "Lost" : "?";
     return h("button", { type: "button", class: `round-pill ${result}`, onclick: () => jumpToRound(round.number),
       title: `Round ${round.number}: ${result}, ${words(round.win_condition)}, ${round.site}` },
-      h("strong", {}, `R${round.number} ${mark}`),
-      h("span", { class: "muted small" }, round.sides[team] === "attack" ? "ATK" : round.sides[team] === "defense" ? "DEF" : "?"));
+      h("span", { class: "muted small" }, `Round ${round.number}`),
+      h("strong", {}, mark),
+      h("span", { class: "muted small" }, round.sides[team] === "attack" ? "Attack" : round.sides[team] === "defense" ? "Defense" : "?"));
   }));
 }
 
 const recordText = (r) => (r.played ? `${fmtPct(r.pct)} (${r.won}/${r.played})` : "–");
 
 function sites(team) {
-  return card("Site vulnerabilities", table(["Bomb site", "Attack win rate", "Defense win rate"],
+  return card("Win rate by bomb site", table(["Bomb site", "Attacking", "Defending"],
     team.sites.map((s) => [s.site, recordText(s.attack), recordText(s.defense)])));
 }
 
 function momentumCard(team) {
   const m = team.momentum;
-  return card("Momentum and tilt", h("div", {},
+  return card("Streaks", h("div", {},
     table(["Situation", "Rounds won"], [
       ["Right after a lost round", recordText(m.after_loss)],
-      ["Right after throwing an advantage", recordText(m.after_throw)],
+      ["Right after losing while ahead", recordText(m.after_throw)],
       ["Longest win streak", m.longest_win_streak],
       ["Longest loss streak", m.longest_loss_streak],
     ]),
     h("p", { class: "muted small mt-2" }, m.tilt_detected
-      ? "▲ Tilt signal: this team wins noticeably less often right after losing a round."
-      : "No tilt signal: results after a lost round are in line with the match average (or too few rounds to tell).")));
+      ? "This team wins noticeably less often right after losing a round."
+      : "Losing a round did not noticeably change the next one (or there are too few rounds to tell).")));
 }
 
 function storyCard(report, jumpToRound) {
@@ -176,11 +182,15 @@ export function renderOverview(ctx) {
     // A spectator's replay has no "you" to explain the result to.
     report.match.recorder && state.team === report.match.recorder_team && storyCard(report, jumpToRound),
     kpiRow(team),
-    h("div", { class: "grid lg:grid-cols-3 gap-3" }, winProbability(report, state.team), scoreDifferential(report, state.team)),
-    h("div", { class: "grid lg:grid-cols-2 gap-3" }, kostChart(report), operatorChart(report, state.team)),
-    h("div", { class: "grid lg:grid-cols-2 gap-3" }, sites(team), momentumCard(team)),
-    card(`High-impact leaks (${high.length})`, h("div", { class: "space-y-2" },
-      high.length ? high.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None flagged."))),
+    card(`${state.team === report.match.recorder_team ? "Your team’s" : "Their"} costliest mistakes (${high.length})`,
+      h("div", { class: "space-y-2" },
+        high.length ? high.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None spotted."))),
+    h("details", { class: "more", open: state.moreOpen, ontoggle: (ev) => { state.moreOpen = ev.target.open; } },
+      h("summary", {}, "Charts and more detail"),
+      h("div", { class: "space-y-3 mt-3" },
+        h("div", { class: "grid lg:grid-cols-3 gap-3" }, winProbability(report, state.team), scoreDifferential(report, state.team)),
+        h("div", { class: "grid lg:grid-cols-2 gap-3" }, kostChart(report), operatorChart(report, state.team)),
+        h("div", { class: "grid lg:grid-cols-2 gap-3" }, sites(team), momentumCard(team)))),
     report.warnings.length > 0 && h("details", { class: "card" },
       h("summary", { class: "muted small" }, `Data notes (${report.warnings.length})`),
       h("ul", { class: "muted small mt-2 list-disc pl-5" }, report.warnings.map((w) => h("li", {}, w)))));

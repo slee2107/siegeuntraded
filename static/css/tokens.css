@@ -21,32 +21,42 @@
   color-scheme: dark;
 
   /* surfaces, darkest first */
-  --page: #08100f;
-  --surface: #0f1a1a;
-  --raised: #152423;
-  --hover: #1c2f2e;
-  --line: #22383a;
-  --line-strong: #37575a;
+  --page: #000000;
+  --surface: #0c0c0e;
+  --raised: #16161a;
+  --hover: #202026;
+  --line: #27272e;
+  --line-strong: #43434d;
 
   /* text */
-  --ink: #e8f0ee;
-  --ink-2: #bccbc8;
-  --muted: #87a09c;
+  --ink: #f4f4f0;
+  --ink-2: #c8c8c3;
+  --muted: #919190;
+
+  /* the spectrum, taken from the Digg Arc ring */
+  --hue-blue: #3f7be8;
+  --hue-violet: #9a5be0;
+  --hue-red: #d8433d;
+  --hue-gold: #b58a14;
+  --hue-green: #2a9d45;
+  --hue-teal: #12998f;
+  --hue-cream: #efe3c4;
+  --hue-navy: #10245c;
 
   /* selection and the one primary action */
-  --accent: #dcc28a;
-  --accent-ink: #191308;
-  /* toolbar fill */
-  --teal: #1b4542;
+  --accent: var(--hue-cream);
+  --accent-ink: #1a1608;
+  /* view switcher fill */
+  --toolbar: var(--hue-navy);
 
   /* meaning. Your team is always blue, the enemy orange. */
-  --team-you: #4a9df0;
-  --team-enemy: #e9762b;
-  --side-attack: #bd8b2c;
-  --side-defense: #2aa893;
-  --good: #3cbf85;
-  --warning: #e6b23f;
-  --critical: #e4595c;
+  --team-you: var(--hue-blue);
+  --team-enemy: #ea7a24;
+  --side-attack: #a87f12;
+  --side-defense: var(--hue-teal);
+  --good: #33ad52;
+  --warning: #d9a91f;
+  --critical: #e0483f;
 
   --font: "Figtree", "Segoe UI", system-ui, sans-serif;
   --weight-text: 400;

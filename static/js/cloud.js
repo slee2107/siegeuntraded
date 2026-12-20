@@ -18,7 +18,7 @@ const COLOURS = {
   result: { label: "Result", keys: [["won", "Round won"], ["lost", "Round lost"]], of: (d) => (d.won ? "won" : "lost") },
   side: { label: "Side", keys: [["attack", "Attack"], ["defense", "Defense"], ["unknown", "Unknown"]],
     of: (d) => (d.side === "attack" || d.side === "defense" ? d.side : "unknown") },
-  fate: { label: "How you went out", keys: [["survived", "Survived"], ["traded", "Died, traded"], ["untraded", "Died, not traded"],
+  fate: { label: "How you went out", keys: [["survived", "Survived"], ["traded", "Died, avenged"], ["untraded", "Died, not avenged"],
     ["unknown", "Left"]], of: (d) => (d.survived ? "survived" : !d.died ? "unknown" : d.traded ? "traded" : "untraded") },
 };
 
@@ -57,7 +57,7 @@ function links(cluster) {
 }
 
 const fate = (dot) => (dot.survived ? "You survived." : !dot.died ? "You left the round."
-  : dot.traded ? "You died and were traded." : "You died and nobody traded you.");
+  : dot.traded ? "You died and a teammate avenged you." : "You died and nobody avenged you.");
 
 /** `view` is {colour, only, round, map}; `change` updates it and repaints. */
 export function renderCloud({ rounds, matches, view, change, openRound, narrow }) {

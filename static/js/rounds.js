@@ -1,126 +1,116 @@
-import { h, card, dot, table, leakItem, segmented, teamLabel, words } from "./dom.js";
+import { h, dot, leakItem, segmented } from "./dom.js";
 import { roundNote } from "./notes.js";
 
-const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+// How a round ended, told from your side: [when you won, when you lost].
+const ENDINGS = {
+  elimination: ["you took out the whole enemy team", "your whole team was taken out"],
+  defuser_detonated: ["the defuser went off", "the defuser went off"],
+  defuser_disabled: ["the defuser was disabled", "the defuser was disabled"],
+  time: ["time ran out", "time ran out"],
+};
 
-function describe(event) {
-  if (event.kind === "kill") return `${event.time}  ${event.actor} killed ${event.target}${event.headshot ? " (headshot)" : ""}`;
-  if (event.kind === "death") return `${event.time}  ${event.target} died`;
-  if (event.kind === "plant") return `${event.time}  Defuser planted`;
-  if (event.kind === "disable") return `${event.time}  Defuser disabled`;
-  return `${event.time}  ${event.target} left the match`;
-}
+const SIDES = { attack: "You attacked", defense: "You defended" };
 
-function tags(event) {
-  return [
-    event.opening && "opening", event.trade && "trade", event.traded && "was traded",
-    event.teamkill && "teamkill", event.headshot && "headshot",
+const isYou = (report, name) => Boolean(name) && name === report.match.recorder;
+const named = (report, name, capital = false) => (isYou(report, name) ? (capital ? "You" : "you") : name);
+
+// One kill-feed entry as a sentence, and the side that made the play.
+function sentence(report, round, event) {
+  const sideTeam = (side) => {
+    const team = round.sides.indexOf(side);
+    return team === -1 ? null : team;
+  };
+  if (event.kind === "plant") {
+    return { team: sideTeam("attack"), text: "Defuser planted. The clock now counts down the defuser." };
+  }
+  if (event.kind === "disable") return { team: sideTeam("defense"), text: "Defuser disabled." };
+  if (event.kind === "leave") return { team: null, text: `${named(report, event.target, true)} left the match.` };
+  if (event.kind === "death") return { team: null, text: `${named(report, event.target, true)} died.` };
+
+  const notes = [
+    event.teamkill && "own teammate",
+    event.opening && "first kill of the round",
+    event.trade && event.avenges.length > 0
+      && `revenge for ${event.avenges.map((name) => named(report, name)).join(" and ")}`,
+    event.headshot && "headshot",
   ].filter(Boolean);
+  const team = event.actor_team ?? (event.target_team === null ? null : 1 - event.target_team);
+  return { team, text: `${named(report, event.actor, true)} killed ${named(report, event.target)}`, notes };
 }
 
-function timeline(report, round, leaks) {
-  const span = Math.max(180, ...round.events.map((e) => e.elapsed + 2));
-  const left = (s) => `${(100 * s) / span}%`;
-  const bar = h("div", { class: "timeline", role: "group", "aria-label": `Kill timeline for round ${round.number}` },
-    h("div", { class: "axis" }));
-
-  const plant = round.events.find((e) => e.kind === "plant" || e.phase === "post_plant");
-  if (plant) bar.append(h("div", { class: "postplant", style: { left: left(plant.elapsed), right: "0" }, title: "After the plant" }));
-  for (let s = 0; s <= 180; s += 30) {
-    bar.append(
-      h("div", { class: "tickline", style: { left: left(s) } }),
-      h("div", { class: "tick num", style: { left: left(s) } }, mmss(180 - s)));
-  }
-
-  // Stack markers that would overlap on the same side of the axis.
-  const lanes = { above: [], below: [] };
-  const placed = new Map();
-  round.events.forEach((event, i) => {
-    if (event.kind === "plant" || event.kind === "disable") {
-      bar.append(h("div", { class: "marker plant", style: { left: left(event.elapsed) }, title: describe(event) }));
-      return;
-    }
-    // A kill sits on the killer's side; a death without a killer on the other side.
-    const team = event.actor_team ?? (event.target_team === null ? null : 1 - event.target_team);
-    const above = team === report.match.recorder_team;
-    const side = above ? lanes.above : lanes.below;
-    const position = (100 * event.elapsed) / span;
-    let lane = side.findIndex((last) => position - last > 1.7);
-    if (lane === -1) lane = side.length;
-    side[lane] = position;
-    const top = above ? 24 - Math.min(lane, 2) * 11 : 53 + Math.min(lane, 2) * 11;
-    placed.set(i, { position, top, event });
-    bar.append(h("button", {
-      type: "button",
-      class: `marker ${team === null ? "" : above ? "team-you" : "team-enemy"}${event.opening ? " opening" : ""}`,
-      style: { left: `${position}%`, top: `${top}px` },
-      title: [describe(event), ...tags(event)].join(" · "),
-      "aria-label": describe(event),
-    }));
-  });
-
-  // Join each trade to the death it answered.
-  for (const [i, trade] of placed) {
-    if (!trade.event.trade) continue;
-    const original = [...placed.entries()].reverse()
-      .find(([j, m]) => j < i && m.event.traded && m.event.actor === trade.event.target);
-    if (!original) continue;
-    const from = original[1].position;
-    bar.append(h("div", { class: "trade-link", title: "Trade within 5s",
-      style: { left: `${from}%`, width: `${Math.max(trade.position - from, 0.4)}%`, top: "44px" } }));
-  }
-
-  for (const leak of leaks) {
-    bar.append(h("div", { class: "flag", style: { left: left(leak.elapsed) },
-      title: `${leak.title} · ${leak.time} · ${leak.detail}` }, "▼"));
-  }
-  return bar;
+function playByPlay(report, round) {
+  const you = report.match.recorder_team;
+  const alive = (event, team) => h("span", { class: "inline-flex items-center gap-1" }, dot(report, team), event.alive[team]);
+  return h("div", { class: "table-wrap" },
+    h("table", { class: "data num plays" },
+      h("thead", {}, h("tr", {},
+        h("th", { scope: "col" }, "Clock"),
+        h("th", { scope: "col" }, "What happened"),
+        h("th", { scope: "col" }, "Players left"))),
+      h("tbody", {}, round.events.map((event) => {
+        const play = sentence(report, round, event);
+        const mine = isYou(report, event.actor) || isYou(report, event.target);
+        return h("tr", { class: mine ? "mine" : null },
+          // The row for the plant already says the clock has changed.
+          h("td", { class: "muted" }, event.time.replace(" (defuser)", "")),
+          h("td", {},
+            dot(report, play.team),
+            h("span", {}, play.text),
+            play.notes?.length ? h("span", { class: "muted" }, ` · ${play.notes.join(", ")}`) : null),
+          h("td", {}, h("span", { class: "inline-flex items-center gap-2" }, alive(event, you), alive(event, 1 - you))));
+      }))));
 }
 
-function killFeed(report, round) {
-  const name = (who, team) => (who ? h("span", { class: "inline-flex items-center gap-1" }, dot(report, team), who) : "–");
-  return table(["Time", "Player", "Event", "Target", "Alive (you v them)", "Flags"],
-    round.events.map((e) => {
-      const you = report.match.recorder_team;
-      return [
-        e.time, name(e.actor, e.actor_team), words(e.kind), name(e.target, e.target_team),
-        `${e.alive[you]}v${e.alive[1 - you]}`, tags(e).join(", "),
-      ];
-    }));
+function clutchLine(report, clutch) {
+  const who = named(report, clutch.player, true);
+  const was = isYou(report, clutch.player) ? "were" : "was";
+  return `${who} ${was} the last one alive against ${clutch.versus} and ${clutch.won ? "won" : "lost"} the round.`;
+}
+
+function mistakes(ctx, round) {
+  const { report } = ctx;
+  const you = report.match.recorder_team;
+  const leaks = report.leaks.filter((l) => l.round === round.number);
+  const ours = leaks.filter((l) => l.team === you);
+  const theirs = leaks.filter((l) => l.team !== you);
+  const list = (items) => h("div", { class: "space-y-2" }, items.map((l) => leakItem(report, l)));
+  return h("div", { class: "mt-3" },
+    h("h3", { class: "small mb-2" }, "Your team’s mistakes"),
+    ours.length ? list(ours) : h("p", { class: "muted small" }, "None spotted in this round."),
+    theirs.length > 0 && h("details", { class: "mt-2" },
+      h("summary", { class: "muted small" }, `Enemy mistakes (${theirs.length})`), list(theirs)));
 }
 
 function roundCard(ctx, round) {
-  const { report, state, update } = ctx;
+  const { report, state } = ctx;
   const you = report.match.recorder_team;
-  const leaks = report.leaks.filter((l) => l.round === round.number);
-  const result = round.winner === null ? h("span", { class: "chip" }, "no result")
-    : round.winner === you ? h("span", { class: "chip chip-win" }, "Won") : h("span", { class: "chip chip-loss" }, "Lost");
-  const clutches = round.clutches.map((c) =>
-    `${c.player} 1v${c.versus} at ${c.time}: ${c.won ? "won" : "lost"}`).join(" · ");
-  const open = state.openRounds.has(round.number);
+  const won = round.winner === you;
+  const result = round.winner === null ? h("span", { class: "chip" }, "No result")
+    : won ? h("span", { class: "chip chip-win" }, "Won") : h("span", { class: "chip chip-loss" }, "Lost");
+  const ending = round.winner === null ? null : ENDINGS[round.win_condition]?.[won ? 0 : 1];
+  const count = report.leaks.filter((l) => l.round === round.number && l.team === you).length;
+  const story = [SIDES[round.sides[you]], ending].filter(Boolean).join(", ");
 
-  const body = h("div", {},
-    h("div", { class: "flex flex-wrap gap-2 items-center mb-2" },
-      result,
-      h("span", { class: "chip" }, `Your side: ${round.sides[you]}`),
-      h("span", { class: "chip" }, words(round.win_condition)),
-      h("span", { class: "chip num" }, `Score ${round.scores[you]}–${round.scores[1 - you]}`),
-      round.overtime && h("span", { class: "chip" }, "overtime"),
-      h("span", { class: "muted small" }, round.site)),
-    round.events.length ? timeline(report, round, leaks) : h("p", { class: "muted small" }, "No kill-feed events in this round."),
-    clutches && h("p", { class: "muted small mb-2" }, `Clutch: ${clutches}`),
-    h("div", { class: "space-y-2" }, leaks.map((l) => leakItem(report, l))),
-    roundNote(ctx.api, report.match.id, round.number),
-    h("details", { class: "mt-2", open: open, ontoggle: (ev) => {
+  return h("details", {
+    class: "card round", id: `round-${round.number}`, open: state.openRounds.has(round.number),
+    ontoggle: (ev) => {
       if (ev.target.open) state.openRounds.add(round.number);
       else state.openRounds.delete(round.number);
-    } },
-      h("summary", { class: "muted small" }, `Kill feed (${round.events.length})`), killFeed(report, round)));
-
-  const element = card(`Round ${round.number}`, body,
-    h("span", { class: "muted small" }, `${leaks.length} flagged`));
-  element.id = `round-${round.number}`;
-  return element;
+    },
+  },
+    h("summary", { class: "round-head" },
+      h("strong", {}, `Round ${round.number}`),
+      result,
+      h("span", { class: "round-story" }, story ? `${story.charAt(0).toUpperCase()}${story.slice(1)}` : ""),
+      h("span", { class: "num muted small" }, `Score ${round.scores[you]}–${round.scores[1 - you]}`),
+      h("span", { class: "muted small round-count" }, count ? `${count} ${count === 1 ? "mistake" : "mistakes"}` : "")),
+    h("div", { class: "mt-3" },
+      h("p", { class: "muted small mb-2" }, [`Bomb site: ${round.site}`, round.overtime && "overtime"].filter(Boolean).join(" · ")),
+      round.events.length ? playByPlay(report, round)
+        : h("p", { class: "muted small" }, "The replay has no kills or deaths for this round."),
+      round.clutches.map((c) => h("p", { class: "small mt-2" }, clutchLine(report, c))),
+      mistakes(ctx, round),
+      roundNote(ctx.api, report.match.id, round.number)));
 }
 
 const diedEarly = (report, round) => round.events.some((e) =>
@@ -129,8 +119,8 @@ const diedEarly = (report, round) => round.events.some((e) =>
 
 const FILTERS = [
   ["all", "All rounds", () => true],
-  ["lost", "Lost", (report, round) => round.winner === 1 - report.match.recorder_team],
-  ["flagged", "Your team flagged", (report, round) =>
+  ["lost", "Rounds you lost", (report, round) => round.winner === 1 - report.match.recorder_team],
+  ["flagged", "With mistakes", (report, round) =>
     report.leaks.some((l) => l.round === round.number && l.team === report.match.recorder_team)],
   ["early", "You died early", diedEarly],
 ];
@@ -141,13 +131,12 @@ export function renderRounds(ctx) {
   const [filter, , keep] = FILTERS.find(([id]) => id === state.roundFilter) || FILTERS[0];
   const shown = report.rounds.filter((round) => keep(report, round));
   return h("div", { class: "space-y-3" },
-    h("div", { class: "flex flex-wrap gap-4 muted small items-center" },
-      h("span", { class: "inline-flex items-center gap-1" }, h("span", { class: "dot team-you" }), `${teamLabel(report, you)} kills (above the line)`),
-      h("span", { class: "inline-flex items-center gap-1" }, h("span", { class: "dot team-enemy" }), "Enemy kills (below)"),
-      h("span", {}, "White ring: opening kill"), h("span", {}, "White bar: trade"),
-      h("span", {}, "◆ plant"), h("span", {}, "▼ flagged mistake"), h("span", {}, "Kill feed below each bar; hover a marker for detail")),
+    h("p", { class: "muted small" }, "Open a round to read what happened, kill by kill."),
     segmented(FILTERS.map(([id, label, test]) => [id, `${label} (${report.rounds.filter((r) => test(report, r)).length})`]),
       filter, (value) => update({ roundFilter: value })),
+    h("div", { class: "flex flex-wrap gap-4 muted small" },
+      h("span", { class: "inline-flex items-center gap-1" }, dot(report, you), "Your team"),
+      h("span", { class: "inline-flex items-center gap-1" }, dot(report, 1 - you), "Enemy team")),
     shown.length ? shown.map((round) => roundCard(ctx, round))
       : h("div", { class: "card muted" }, "No rounds match this filter."));
 }
