@@ -27,19 +27,12 @@
   --hover: #202b40;
   --line: #232f45;
   --line-strong: #3a4a66;
-  --grid-line: rgba(120, 160, 220, .055);
 
   /* text */
   --ink: #f2f5fa;
   --ink-2: #c5cddc;
   --muted: #8d99af;
 
-  /* one hue per branch of the home map */
-  --hue-blue: #1797b8;
-  --hue-gold: #b8892b;
-  --hue-violet: #8268e8;
-  --hue-red: #ee5f38;
-  --hue-green: #1fa47a;
 
   /* selection and the one primary action */
   --accent: #4cc3ff;
@@ -55,9 +48,6 @@
   --critical: #f0524a;
 
   /* light given off by scores, the map and the numbered fixes */
-  --glow-you: 0 0 18px rgba(31, 155, 224, .65);
-  --glow-enemy: 0 0 18px rgba(238, 95, 56, .65);
-  --card-shadow: 0 10px 30px rgba(0, 0, 0, .28);
 
   --font: "Figtree", "Segoe UI", system-ui, sans-serif;
   --weight-text: 400;

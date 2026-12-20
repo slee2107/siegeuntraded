@@ -1,6 +1,6 @@
 // Keeps the whole site on the visitor's device, so it opens at once and works
 // offline. scripts/build_web.py fills in the version and the file list.
-const VERSION = "b1791de92279c238";
+const VERSION = "aa582d6f6578d25e";
 const FILES = [
   "./",
   "apple-touch-icon.png",
@@ -26,26 +26,23 @@ const FILES = [
   "static/js/busy.js",
   "static/js/cardimage.js",
   "static/js/career.js",
-  "static/js/charts.js",
-  "static/js/cloud.js",
   "static/js/data.js",
   "static/js/dom.js",
   "static/js/engine-worker-28ee78405904.js",
   "static/js/export.js",
-  "static/js/graph.js",
+  "static/js/glance.js",
   "static/js/home.js",
   "static/js/live.js",
   "static/js/notes.js",
   "static/js/overview.js",
   "static/js/players.js",
   "static/js/reportcard.js",
+  "static/js/roundlist.js",
   "static/js/rounds.js",
   "static/js/stats.js",
   "static/js/transport.js",
   "static/js/trends.js",
   "static/js/watch.js",
-  "static/vendor/chart-4.4.4.umd.js",
-  "static/vendor/chart.js.LICENSE.md",
   "static/vendor/figtree-latin-ext.woff2",
   "static/vendor/figtree-latin.woff2",
   "static/vendor/figtree.LICENSE",

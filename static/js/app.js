@@ -1,5 +1,4 @@
 import { h, card, keepFocus, tabKeys } from "./dom.js";
-import { destroyCharts } from "./charts.js";
 import { renderOverview } from "./overview.js";
 import { renderRounds } from "./rounds.js";
 import { renderPlayers } from "./players.js";
@@ -14,7 +13,7 @@ import { busy, idle } from "./busy.js";
 const TABS = [
   ["overview", "Summary", renderOverview, null, "Why the match went the way it did, and the rounds worth re-watching."],
   ["rounds", "Round by round", renderRounds, null, "What happened in each round, kill by kill. Press a round to open it."],
-  ["players", "Players", renderPlayers, null, "How each player did in this match. Press a name to see theirs."],
+  ["players", "Players", renderPlayers, null, "How each player did in this match. Pick a name from the list to see theirs."],
   ["card", "Share", renderReportCard, null, "A one-page summary of this match to copy, save or send."],
   ["trends", "Across matches", renderTrends, null, "Maps, bomb sites and operators over the matches loaded here."],
   // Only for freshly loaded replays and the demo: saved matches have this on the home screen.
@@ -129,7 +128,6 @@ function render() {
 }
 
 function paint() {
-  destroyCharts();
   const report = currentReport();
   const skipped = state.analysis.errors;
   setStatus(skipped.length ? `Skipped ${skipped.length} file(s): ${skipped.map((e) => `${e.file} (${e.error})`).join("; ")}` : "", skipped.length > 0);
@@ -203,7 +201,6 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
 }
 
 function showHome(view = {}) {
-  destroyCharts();
   $("dashboard").hidden = true;
   $("landing").hidden = false;
   setStatus("");

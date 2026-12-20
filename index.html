@@ -12,7 +12,6 @@
   <meta name="description" content="Read your Rainbow Six Siege match replays: stats, round timelines and what keeps losing you rounds.">
   <meta name="theme-color" content="#0a0e15">
   <link rel="icon" href="static/icon.svg" type="image/svg+xml">
-  <script src="static/vendor/chart-4.4.4.umd.js"></script>
   <link rel="stylesheet" href="static/css/tokens.css">
   <link rel="stylesheet" href="static/css/utilities.css">
   <link rel="stylesheet" href="static/css/app.css">
@@ -22,13 +21,13 @@
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
       <h1><button id="btn-home" class="brand" type="button" title="Your matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 21 10.5 2H15L8.5 21zM11 21l6.5-19H22l-6.5 19z"/></svg><span>Untraded</span></button></h1>
       <nav id="mainnav" class="mainnav" aria-label="Screens">
-        <button type="button" data-view="map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h6M11 12l6-6M11 12l6 6M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Overview</span></button>
-        <button type="button" data-view="rounds"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 13a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Rounds</span></button>
-        <button type="button" data-view="matches"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Matches</span></button>
-        <button type="button" data-view="stats"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V6M17 20v-11"/></svg><span>My stats</span></button>
+        <button type="button" data-view="map"><span>Overview</span></button>
+        <button type="button" data-view="rounds"><span>Rounds</span></button>
+        <button type="button" data-view="matches"><span>Matches</span></button>
+        <button type="button" data-view="stats"><span>My stats</span></button>
       </nav>
       <div id="ai-status" title="Coaching engine" hidden></div>
-      <button id="btn-add" class="btn btn-primary ml-auto" type="button" aria-haspopup="dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add matches</span></button>
+      <button id="btn-add" class="btn btn-primary ml-auto" type="button" aria-haspopup="dialog"><span>Add matches</span></button>
       <input id="input-files" type="file" multiple accept=".rec,.zip" hidden>
       <input id="input-folder" type="file" webkitdirectory multiple hidden>
     </div>
@@ -92,7 +91,7 @@
         <li>Open the <code>MatchReplay</code> folder. Click the address bar at the top of that window and copy it.</li>
         <li>Press <strong>Choose replay folder</strong> below. Paste into the address bar of the window that opens, press <kbd>Enter</kbd>, then press <strong>Upload</strong> or <strong>Select Folder</strong>.</li>
       </ol>
-      <button type="button" id="btn-folder" class="btn btn-primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Choose replay folder</span></button>
+      <button type="button" id="btn-folder" class="btn btn-primary"><span>Choose replay folder</span></button>
       <p class="muted small">Your browser may call this an “upload” and ask you to confirm. The files are read on this computer and are not sent anywhere.</p>
       <div id="add-watch" class="add-watch" hidden>
         <p class="small"><strong>Want matches to appear while you play?</strong> <span class="muted">Let the page watch the folder instead. It then picks up each round after it ends. Browsers refuse folders inside Program Files, which is where Steam installs unless you chose another drive.</span></p>
@@ -103,12 +102,12 @@
     <section class="add-option">
       <h3>One match, or a few rounds</h3>
       <p class="muted small">In <code>MatchReplay</code>, each <code>Match-…</code> folder is one match and each <code>.rec</code> file in it is one round. Open one, press <kbd>Ctrl</kbd> + <kbd>A</kbd> to select every round, then <strong>Open</strong>. A zipped match folder works too, and you can drag files anywhere onto this page.</p>
-      <button type="button" id="btn-files" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>Choose replay files</span></button>
+      <button type="button" id="btn-files" class="btn"><span>Choose replay files</span></button>
     </section>
     <section class="add-option">
       <h3>No replays to hand?</h3>
       <p class="muted small">Look around with an example match. It is not added to your history.</p>
-      <button type="button" id="btn-sample" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Show an example match</span></button>
+      <button type="button" id="btn-sample" class="btn"><span>Show an example match</span></button>
     </section>
   </dialog>
 

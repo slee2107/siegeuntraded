@@ -1,5 +1,4 @@
 import { h, card, table, fmtPct, fmtNum } from "./dom.js";
-import { SERIES, chartCard, referenceLine } from "./charts.js";
 
 function tierList(operators) {
   return card("Operator tier list (your team)", h("div", { class: "space-y-2" },
@@ -21,16 +20,8 @@ function playerTrend(aggregate) {
   const players = aggregate.players.filter((p) => p.matches > 1).slice(0, 5);
   if (aggregate.match_count < 2 || !players.length) return null;
   const value = (p, i) => p.trend.find((t) => t.match === i)?.kost ?? null;
-  return chartCard("KOST % across matches", {
-    type: "line",
-    data: { labels, datasets: players.map((p, i) => ({ label: p.name, data: labels.map((_, m) => value(p, m)),
-      borderColor: SERIES[i], backgroundColor: SERIES[i], borderWidth: 2, spanGaps: true,
-      pointStyle: ["circle", "rectRot", "triangle", "rect", "crossRot"][i], pointRadius: 9 - i })) },
-    options: { interaction: { mode: "index", intersect: false },
-      scales: { y: { min: 0, max: 100, ticks: { callback: (v) => `${v}%` } } },
-      plugins: { legend: { position: "bottom", labels: { usePointStyle: true } } } },
-    plugins: [referenceLine("y", 70, "70% target")],
-  }, { headers: ["Player", ...labels], rows: players.map((p) => [p.name, ...labels.map((_, m) => fmtPct(value(p, m)))]) });
+  return card("Useful rounds (KOST) per match", table(["Player", ...labels],
+    players.map((p) => [p.name, ...labels.map((_, m) => fmtPct(value(p, m)))])));
 }
 
 const WEAK_PCT = 34;

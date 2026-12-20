@@ -1,6 +1,6 @@
 // Coaching and stats for replays that were just loaded (or the demo).
 import { h } from "./dom.js";
-import { focusCard } from "./home.js";
+import { focusCard } from "./glance.js";
 import { impactCard, renderStats } from "./stats.js";
 
 // One match is too little to judge anyone by; say so, and how to add the rest.

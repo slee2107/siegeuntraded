@@ -1,9 +1,8 @@
 // Home screen: saved matches, progress, and matches found in the game's replay folder.
 import { h, card, table, fmtPct, keepFocus } from "./dom.js";
-import { COLORS, chartCard, barValues, destroyCharts } from "./charts.js";
-import { renderStats, impactCard } from "./stats.js";
-import { renderMap } from "./graph.js";
-import { renderCloud } from "./cloud.js";
+import { renderStats } from "./stats.js";
+import { renderGlance } from "./glance.js";
+import { renderRoundList } from "./roundlist.js";
 import { dataCard } from "./data.js";
 import { busy, idle } from "./busy.js";
 import { liveStatus, paintLive, underWay } from "./live.js";
@@ -14,18 +13,10 @@ const PAGE = 5;
 const MORE = 20; // rows added by each "Show more"
 const AUTO_KEY = "r6coach.autoImport";
 
-
-const VERDICTS = {
-  clean: ["chip-win", "none in your last match"],
-  improved: ["chip-win", "better than before"],
-  steady: ["", "about the same as before"],
-  slipped: ["chip-loss", "worse than before"],
-};
-
 // Each screen says what it is for.
 const ABOUT = {
-  map: ["Overview", "What to work on next, and your maps, teammates and operators. Press a circle or a name for its numbers."],
-  rounds: ["Rounds", "Every round you have played, one dot each. Press a dot to see what happened in it."],
+  map: ["Overview", "What to work on next, your figures and your latest games. Press a row to open it."],
+  rounds: ["Rounds", "Every round you have played. Narrow the list down, then press a row to see what happened."],
   matches: ["Matches", "Your saved matches. Press one to see why you won or lost it."],
   stats: ["My stats", "Kills, win rate, operators and maps over your saved matches. You can also look up a teammate or opponent."],
 };
@@ -37,31 +28,6 @@ const when = (iso) => {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 };
 const times = (count, word) => `${count} ${word}${count === 1 ? "" : "es"}`;
-
-export function focusCard(progress) {
-  const focus = progress.focus;
-  if (!focus) {
-    return card("Your focus for next match", h("p", { class: "muted" },
-      `No recurring habit found for ${progress.player}. Keep playing and it will show up here.`));
-  }
-  const [cls, label] = VERDICTS[focus.verdict] || ["", "first match tracked"];
-  return card("Your focus for next match", h("div", { class: "space-y-2" },
-    h("div", { class: "flex flex-wrap items-center gap-2" },
-      h("strong", { class: "panel-title" }, focus.title),
-      h("span", { class: `chip ${cls}` }, label)),
-    h("p", {}, focus.action),
-    h("p", { class: "muted small" },
-      `${focus.latest} in your last ${focus.latest_rounds} rounds · ${focus.total} in total across ` +
-      `${times(focus.matches_with, "match")}`),
-    progress.habits.length > 1 && h("p", { class: "muted small" },
-      `Also watch: ${progress.habits.slice(1, 3).map((x) => `${x.title.toLowerCase()} (${x.total})`).join(", ")}`)));
-}
-
-function change(value) {
-  if (value === null || value === undefined) return "";
-  if (Math.abs(value) < 1) return " (level with before)";
-  return ` (${value > 0 ? "▲" : "▼"} ${Math.abs(value)} points on before)`;
-}
 
 const accountsOf = (history) => history.accounts.length;
 
@@ -77,65 +43,23 @@ function accountPicker(history, choose) {
       history.matches.length - (mine ? mine.matches : 0)}).`));
 }
 
-function trendCharts(progress) {
-  const lines = progress.matches.slice(-20);
-  if (lines.length < 2) return null;
-  const labels = lines.map((m, i) => `#${progress.matches.length - lines.length + i + 1}`);
-  const title = (items) => `${labels[items[0].dataIndex]} ${lines[items[0].dataIndex].map}, ${when(lines[items[0].dataIndex].timestamp)}`;
-  const rows = lines.map((m, i) => [labels[i], m.map, fmtPct(m.kost), fmtPct(m.survival)]);
-
-  const form = chartCard("Your KOST and survival", {
-    type: "line",
-    data: { labels, datasets: [
-      { label: "KOST %", data: lines.map((m) => m.kost), borderColor: COLORS.you, backgroundColor: COLORS.you,
-        borderWidth: 2, pointRadius: 4, pointStyle: "circle" },
-      { label: "Survival %", data: lines.map((m) => m.survival), borderColor: "#12998f", backgroundColor: "#12998f",
-        borderWidth: 2, pointRadius: 5, pointStyle: "rectRot" },
-    ] },
-    options: { interaction: { mode: "index", intersect: false },
-      scales: { y: { min: 0, max: 100, ticks: { callback: (v) => `${v}%` } } },
-      plugins: { legend: { position: "bottom", labels: { usePointStyle: true } }, tooltip: { callbacks: { title } } } },
-  }, { headers: ["Match", "Map", "KOST", "Survival"], rows, height: 230 });
-
-  const focus = progress.focus;
-  if (!focus) return form;
-  const perMatch = lines.map((m) => m.habits[focus.type] || 0);
-  const habit = chartCard(`Focus habit per match: ${focus.title.toLowerCase()}`, {
-    type: "bar",
-    data: { labels, datasets: [{ data: perMatch, backgroundColor: "#b58a14", maxBarThickness: 24, borderRadius: 4 }] },
-    options: { scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: { title } } } },
-  }, { headers: ["Match", "Map", "Count", "Rounds"], height: 230,
-    rows: lines.map((m, i) => [labels[i], m.map, perMatch[i], m.rounds]) });
-  return h("div", { class: "grid lg:grid-cols-2 gap-3" }, form, habit);
-}
-
-function profileCards(progress) {
-  const { sides, deaths_when: timing, operators } = progress.profile;
-  const deaths = timing.reduce((total, t) => total + t.count, 0);
-  const split = card("Your attack and defense", table(
-    ["Side", "Rounds", "Won", "K–D", "Survived", "KOST"],
-    sides.map((s) => [s.side === "attack" ? "Attack" : "Defense", s.rounds, fmtPct(s.win_rate),
-      `${s.kills}–${s.deaths}`, fmtPct(s.survival), fmtPct(s.kost)])));
-
-  const when_ = deaths > 0 && chartCard("When you die", {
-    type: "bar",
-    data: { labels: timing.map((t) => t.label),
-      datasets: [{ data: timing.map((t) => t.count), backgroundColor: COLORS.you, maxBarThickness: 16, borderRadius: 4 }] },
-    options: { indexAxis: "y", layout: { padding: { right: 34 } },
-      scales: { x: { beginAtZero: true, ticks: { precision: 0 } }, y: { grid: { display: false } } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: {
-        label: (item) => ` ${item.raw} of ${deaths} deaths` } } } },
-    plugins: [barValues((v) => String(v))],
-  }, { headers: ["Time into the round", "Deaths"], height: 190, rows: timing.map((t) => [t.label, t.count]) });
-
-  return h("div", { class: "grid lg:grid-cols-2 gap-3" }, split, when_);
+// What the stats screen adds about yourself, from all saved matches.
+function aboutYou(progress, viewPlayer) {
+  const deaths = progress.profile.deaths_when;
+  return [
+    progress.squad.length > 0 && card("Teammates you play with most", table(
+      ["Name", "Matches", "Rounds won together", "Avenged you", "You avenged"],
+      progress.squad.map((m) => [h("button", { type: "button", class: "link-btn", onclick: () => viewPlayer(m.id) }, m.name),
+        m.matches, fmtPct(m.win_rate), m.traded_you, m.you_traded]))),
+    deaths.some((t) => t.count) && card("When you die", table(["Time into the round", "Deaths"],
+      deaths.map((t) => [t.label, t.count]))),
+  ];
 }
 
 export function createHome({ root, welcome, live, openAdd, chooseFolder, request, openMatch, openRound, setStatus,
   navigate, site }) {
-  const state = { library: null, history: null, view: "map", selection: { branch: "maps", leaf: null },
-    cloud: { colour: "result", only: null, round: null, map: null }, player: null, filter: { map: "", last: "" }, stats: null, queue: [], total: 0, done: 0, shown: PAGE, confirming: null, asideOpen: false, folderOpen: false, dataOpen: false, map: "" };
+  const state = { library: null, history: null, view: "map",
+    rounds: { map: "", side: "", result: "", end: "", shown: 25 }, player: null, filter: { map: "", last: "" }, stats: null, queue: [], total: 0, done: 0, shown: PAGE, confirming: null, asideOpen: false, folderOpen: false, dataOpen: false, map: "" };
   const attempted = new Set(); // "id:signature" already sent for import in this session
   let running = false;
   let unreachable = false; // the last refresh failed, so its message is on screen
@@ -395,11 +319,9 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
 
   function render() {
     if (!visible() || !state.library || !state.history) return; // show() repaints later
-    // Picking a dot repaints only its panel, so it does not count as a change here.
-    const snapshot = JSON.stringify([{ ...state, cloud: [state.cloud.colour, state.cloud.only] }, auto]);
+    const snapshot = JSON.stringify([state, auto]);
     if (snapshot === painted && root.childElementCount) return; // no flicker while polling
     painted = snapshot;
-    destroyCharts();
 
     const { matches, progress } = state.history;
     const known = matches.length > 0 || state.library.matches.length > 0;
@@ -418,8 +340,12 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
       open: openMatch,
     };
     const viewPlayer = (player) => {
-      state.view = "stats";
       controls.pick(player);
+      window.scrollTo(0, 0);
+    };
+    const toView = (view) => {
+      show({ view });
+      navigate(address(), true);
       window.scrollTo(0, 0);
     };
     const empty = (view) => [intro(view), h("div", { class: "card space-y-2" },
@@ -433,33 +359,22 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
         intro("map"),
         !state.total && waiting > 0 && h("p", { class: "small" },
           `${waiting} ${waiting === 1 ? "match has" : "matches have"} not been read yet. `,
-          h("button", { type: "button", class: "link-btn", onclick: () => { show({ view: "matches" }); navigate(address(), false); } },
-            "See them")),
-        renderMap({ history: state.history, selection: state.selection, open: openMatch, openRound, viewPlayer,
-          pick: (change) => {
-            show({ selection: { ...state.selection, ...change } });
-            // Stacked on a small screen, the details sit below the list they were picked from.
-            if (change.leaf && window.innerWidth < 1024) root.querySelector(".panel")?.scrollIntoView({ block: "nearest" });
-          } }),
+          h("button", { type: "button", class: "link-btn", onclick: () => toView("matches") }, "See them")),
+        renderGlance({ history: state.history, open: openMatch, openRound, showAll: () => toView("matches"),
+          playing: new Set(state.library.matches.filter((f) => underWay(f)).map((f) => f.key)) }),
       ]),
       rounds: () => (!known ? empty("rounds") : [
         intro("rounds"),
         !state.history.rounds?.length && h("div", { class: "card muted" }, "Your rounds appear here once a match has been read."),
-        state.history.rounds?.length > 0 && renderCloud({ rounds: state.history.rounds, matches, view: state.cloud, openRound,
-          narrow: root.clientWidth < 700,
-          change: (change, repaint = true) => {
-            Object.assign(state.cloud, change);
-            if (repaint) render();
+        state.history.rounds?.length > 0 && renderRoundList({ rounds: state.history.rounds, matches, view: state.rounds, openRound,
+          change: (change) => {
+            Object.assign(state.rounds, change);
+            render();
           } }),
       ]),
-      matches: () => (!known ? empty("matches") : [
-        intro("matches"),
-        matchList(),
-        progress && impactCard(progress.impact),
-        progress && trendCharts(progress),
-        progress && profileCards(progress),
-      ]),
-      stats: () => (!known ? empty("stats") : [intro("stats"), renderStats(state.stats || { stats: null }, controls)]),
+      matches: () => (!known ? empty("matches") : [intro("matches"), matchList()]),
+      stats: () => (!known ? empty("stats") : [intro("stats"), renderStats(state.stats || { stats: null }, controls),
+        progress && state.stats?.stats?.id === state.stats?.you && aboutYou(progress, viewPlayer)]),
     };
     if (!views[state.view]) state.view = "map";
     keepFocus(root, () => root.replaceChildren(...[
@@ -471,7 +386,7 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
         onToggle: (open) => { state.dataOpen = open; },
         reload: async (message) => { await refresh(); setStatus(message); },
       }),
-    ].filter(Boolean)));
+    ].flat().filter(Boolean))); // a screen may hand back a group of boxes
     const input = root.querySelector("#replay-dir");
     if (draft && input) {
       input.value = draft.value;

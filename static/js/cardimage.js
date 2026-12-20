@@ -1,6 +1,6 @@
 // The report card as a picture, drawn on a canvas so it can be saved or pasted.
 import { fmtPct, fmtNum, teamLabel } from "./dom.js";
-import { COLORS } from "./charts.js";
+const COLORS = { you: "#1f9be0", enemy: "#ee5f38", grid: "#232f45", muted: "#8d99af", surface: "#111722" };
 
 const WIDTH = 1000;
 const PAD = 40;

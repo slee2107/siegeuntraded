@@ -1,8 +1,8 @@
 // Tracker-style stats for you, or anyone who appears in your saved matches.
 import { h, card, table, statStrip, fmtPct, fmtNum } from "./dom.js";
-import { COLORS, chartCard, referenceLine } from "./charts.js";
 
 const sorts = new Map(); // table id -> {column, down}, kept while the home screen repaints
+const opened = new Set(); // tables showing every row, not just the first few
 
 const MOMENTS = {
   first_kill: (who) => (who ? `${who} gets the first kill` : "You get the first kill"),
@@ -37,8 +37,8 @@ const day = (iso) => {
 };
 
 // A table that sorts when a column title is clicked.
-// columns: [{title, value(row), show?(row)}]
-function sortable(id, columns, rows) {
+// columns: [{title, value(row), show?(row)}]. A long table starts with `limit` rows.
+function sortable(id, columns, rows, limit = 10) {
   const box = h("div", { class: "table-wrap" });
   const paint = (focus) => {
     const sort = sorts.get(id);
@@ -63,8 +63,15 @@ function sortable(id, columns, rows) {
     });
     box.replaceChildren(h("table", { class: "data num" },
       h("thead", {}, h("tr", {}, headers)),
-      h("tbody", {}, ordered.map((row) => h("tr", {},
+      h("tbody", {}, ordered.slice(0, opened.has(id) ? ordered.length : limit).map((row) => h("tr", {},
         columns.map((c) => h("td", {}, c.show ? c.show(row) : c.value(row))))))));
+    if (ordered.length > limit) {
+      box.append(h("button", { type: "button", class: "btn btn-small mt-2", onclick: () => {
+        if (!opened.delete(id)) opened.add(id);
+        paint();
+        box.querySelector(":scope > button").focus();
+      } }, opened.has(id) ? "Show fewer" : `Show all ${ordered.length}`));
+    }
     if (focus !== undefined) box.querySelectorAll(".th-sort")[focus]?.focus();
   };
   paint();
@@ -137,7 +144,6 @@ function header(data, pick, filter, narrow) {
 
 function headline(stats, yours) {
   const { record, overall } = stats;
-  const recent = [...stats.matches].reverse().slice(-20);
   const entries = overall.entry_kills + overall.entry_deaths;
   // Under someone else's numbers, yours for the same filter.
   const you = (text, value) => (yours ? `${text} · you: ${value(yours)}` : text);
@@ -145,15 +151,14 @@ function headline(stats, yours) {
     ["Match win rate", fmtPct(record.match_win_rate),
       you(`${record.wins}–${record.losses}${record.draws ? `–${record.draws}` : ""}`, (y) => fmtPct(y.record.match_win_rate))],
     ["Round win rate", fmtPct(overall.win_rate), you(`${overall.won} of ${overall.rounds}`, (y) => fmtPct(y.overall.win_rate))],
-    ["K/D", fmtNum(overall.kd), you(`${overall.kills} ${overall.kills === 1 ? "kill" : "kills"}, ${overall.deaths} ${overall.deaths === 1 ? "death" : "deaths"}`, (y) => fmtNum(y.overall.kd)),
-      { trail: recent.map((m) => m.kd) }],
+    ["K/D", fmtNum(overall.kd), you(`${overall.kills} ${overall.kills === 1 ? "kill" : "kills"}, ${overall.deaths} ${overall.deaths === 1 ? "death" : "deaths"}`, (y) => fmtNum(y.overall.kd))],
     ["Kills per round", fmtNum(overall.kills_per_round), you("enemy kills only", (y) => fmtNum(y.overall.kills_per_round))],
     ["Headshots", fmtPct(overall.hs_pct), you("of kills", (y) => fmtPct(y.overall.hs_pct))],
     ["Useful rounds (KOST)", fmtPct(overall.kost), you("kill, objective, survived or avenged", (y) => fmtPct(y.overall.kost))],
     ["Survived", fmtPct(overall.survival), you("of rounds", (y) => fmtPct(y.overall.survival))],
     ["First fights", `${overall.entry_kills}–${overall.entry_deaths}`,
       you(entries ? `${Math.round((100 * overall.entry_kills) / entries)}% won, at the start of a round` : "none yet",
-        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`), { icon: "swords" }],
+        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`)],
   ]);
 }
 
@@ -179,21 +184,6 @@ function highlights(stats) {
     ], teamplay)),
   ].filter(Boolean);
   return cards.length > 0 && h("div", { class: "grid lg:grid-cols-3 gap-3" }, cards);
-}
-
-function kdChart(stats) {
-  const lines = [...stats.matches].reverse().slice(-30);
-  if (lines.length < 2) return null;
-  const labels = lines.map((m) => day(m.timestamp));
-  return chartCard("K/D by match", {
-    type: "line",
-    data: { labels, datasets: [{ label: "K/D", data: lines.map((m) => m.kd), borderColor: COLORS.you,
-      backgroundColor: COLORS.you, borderWidth: 2, pointRadius: 4 }] },
-    options: { interaction: { mode: "index", intersect: false }, scales: { y: { beginAtZero: true } },
-      plugins: { legend: { display: false }, tooltip: { callbacks: {
-        title: (items) => `${lines[items[0].dataIndex].map}, ${labels[items[0].dataIndex]}` } } } },
-    plugins: [referenceLine("y", 1, "1.0")],
-  }, { headers: ["Date", "Map", "K/D"], rows: lines.map((m, i) => [labels[i], m.map, fmtNum(m.kd)]), height: 200 });
 }
 
 function spawnCard(stats) {
@@ -224,7 +214,6 @@ export function renderStats(data, { pick = null, filter = {}, narrow = null, ope
     headline(stats, data.yours),
     impactCard(stats.impact, someoneElse ? stats.name : ""),
     highlights(stats),
-    kdChart(stats),
     card("Operators", sortable("operators", [
       { title: "Operator", value: (o) => o.operator },
       { title: "Side", value: (o) => sideName(o.side) },
@@ -249,7 +238,8 @@ export function renderStats(data, { pick = null, filter = {}, narrow = null, ope
           onclick: () => open(m.id) }, day(m.timestamp))
         : day(m.timestamp)) },
       { title: "Map", value: (m) => m.map },
-      { title: "Result", value: (m) => m.result, show: (m) => `${m.result} ${m.score[0]}–${m.score[1]}` },
+      { title: "Result", value: (m) => m.result, show: (m) =>
+        `${m.result === "win" ? "Won" : m.result === "loss" ? "Lost" : "Drew"} ${m.score[0]}–${m.score[1]}` },
       ...combat,
     ], stats.matches)));
 }

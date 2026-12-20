@@ -1,4 +1,4 @@
-import { h, card, statStrip, table, avatar, leakItem, fmtPct, fmtNum, teamLabel } from "./dom.js";
+import { h, card, statStrip, table, leakItem, fmtPct, fmtNum, teamLabel } from "./dom.js";
 
 function fixList(fixes) {
   return h("div", { class: "space-y-2" }, fixes.map((fix, i) =>
@@ -78,19 +78,17 @@ export function renderPlayers(ctx) {
     .filter(([, c]) => c.attempts).map(([size, c]) => [size, c.attempts, c.wins]);
 
   return h("div", { class: "space-y-3" },
-    h("div", { class: "flex flex-wrap items-center gap-2" }, avatar(player.name, player.team !== report.match.recorder_team), select,
+    h("div", { class: "flex flex-wrap items-center gap-2" }, select,
       h("span", { class: "muted small" }, `${teamLabel(report, player.team)} · ${player.rounds} rounds`),
       openStats && h("button", { type: "button", class: "btn btn-small ml-auto",
         onclick: () => openStats(player.profile_id || player.name) }, "Stats across all matches ›")),
     statStrip([
-      ["K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`,
-        // Kills in each round of this match.
-        { trail: report.rounds.map((r) => r.events.filter((e) => e.kind === "kill" && e.actor === player.name && !e.teamkill).length) }],
+      ["K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`],
       ["Useful rounds (KOST)", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds}: kill, objective, survived or avenged`],
       ["Headshot", fmtPct(player.hs_pct), `${player.headshots} headshot ${player.headshots === 1 ? "kill" : "kills"}`],
-      ["Got the first kill", player.opening_kills, `died first in ${player.opening_deaths} of ${player.rounds} rounds`, { icon: "swords" }],
-      ["Revenge kills", player.trade_kills, `own deaths avenged: ${player.traded_deaths} of ${player.deaths}`, { icon: "revenge" }],
-      ["Clutches", `${player.clutch_wins}/${player.clutch_attempts}`, "won as the last one alive", { icon: "shield" }],
+      ["Got the first kill", player.opening_kills, `died first in ${player.opening_deaths} of ${player.rounds} rounds`],
+      ["Revenge kills", player.trade_kills, `own deaths avenged: ${player.traded_deaths} of ${player.deaths}`],
+      ["Clutches", `${player.clutch_wins}/${player.clutch_attempts}`, "won as the last one alive"],
     ]),
     coachPanel(ctx, player),
     card(`Mistakes (${leaks.length})`, h("div", { class: "space-y-2" },
