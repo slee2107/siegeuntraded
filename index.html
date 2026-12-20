@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Untraded: Rainbow Six Siege replay stats and coaching</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <meta property="og:title" content="Untraded: what keeps losing you Siege rounds">
+  <meta property="og:description" content="Stats and coaching from your own match replays. Free, and nothing is uploaded.">
+  <meta name="description" content="Read your Rainbow Six Siege match replays: stats, round timelines and what keeps losing you rounds.">
+  <meta name="theme-color" content="#12161d">
+  <link rel="icon" href="static/icon.svg" type="image/svg+xml">
+  <script src="static/vendor/chart-4.4.4.umd.js"></script>
+  <link rel="stylesheet" href="static/css/utilities.css">
+  <link rel="stylesheet" href="static/css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
+      <h1><button id="btn-home" class="brand" type="button" title="Your matches"><span>//</span>UNTRADED</button></h1>
+      <div id="ai-status" class="chip" title="Coaching engine">checking…</div>
+      <div class="ml-auto flex flex-wrap gap-2">
+        <button id="btn-sample" class="btn btn-primary">Try a demo match</button>
+        <button id="btn-files" class="btn">Open files</button>
+        <button id="btn-folder" class="btn">Open folder</button>
+      </div>
+      <input id="input-files" type="file" multiple accept=".rec,.zip" hidden>
+      <input id="input-folder" type="file" webkitdirectory multiple hidden>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6">
+    <div id="status" class="status" role="status" hidden></div>
+
+    <section id="landing" class="space-y-3">
+      <div id="home" class="space-y-3">
+        <div id="boot" class="card muted">Starting the analyzer… the first visit downloads about 7 MB.</div>
+      </div>
+      <div id="dropzone" class="dropzone" tabindex="0" role="button">
+        <div class="text-3xl font-extrabold tracking-tight">Find what’s losing you rounds</div>
+        <p class="muted mt-3">Drop a Rainbow Six Siege <code>.rec</code> file, a zipped match folder, or whole
+          <code>Match-…</code> folders here. Several matches at once unlocks cross-match trends.</p>
+        <p class="muted mt-1">Replays are read in your browser and never leave your computer.</p>
+      </div>
+      <ul id="pitch" class="gap-3">
+        <li class="card"><strong>Why you lose rounds</strong>
+          <p class="muted small mt-1">The habits that cost you, with the round and time to re-watch.</p></li>
+        <li class="card"><strong>Your stats</strong>
+          <p class="muted small mt-1">K/D, KOST, entry duels, operators and maps, for you and anyone you have played with.</p></li>
+        <li class="card"><strong>Every round, kill by kill</strong>
+          <p class="muted small mt-1">A timeline for your notes, win probability, and a report card to share.</p></li>
+      </ul>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div id="scoreboard"></div>
+      <nav id="tabs" class="tabs" role="tablist"></nav>
+      <div id="view"></div>
+    </section>
+
+    <details class="card glossary mt-3">
+      <summary class="muted small">What these numbers mean</summary>
+      <dl class="small mt-2">
+        <dt>KOST</dt><dd>Share of rounds where you got a kill, played the objective, survived or were traded.</dd>
+        <dt>Trade</dt><dd>Killing the player who just killed your teammate, within 5 seconds.</dd>
+        <dt>Opening, entry or first pick</dt><dd>The first kill of a round.</dd>
+        <dt>Clutch</dt><dd>You are the last one alive on your team. It is won if your team takes the round.</dd>
+        <dt>Man-advantage throw</dt><dd>A round lost after your team had at least two more players alive.</dd>
+        <dt>Leak</dt><dd>A mistake that tends to lose rounds, such as dying first with nobody trading you.</dd>
+        <dt>K/D and HS%</dt><dd>Kills per death, and the share of your kills that were headshots.</dd>
+      </dl>
+    </details>
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 pb-6 muted small">
+    An unofficial fan tool, not affiliated with or endorsed by Ubisoft. Replays are read on your device and are
+    never uploaded. Built on <a href="licences/NOTICES.txt">open source software</a>.
+  </footer>
+
+  <div id="drag-overlay" hidden>Drop replays to analyze</div>
+  <script type="module" src="static/js/app.js"></script>
+</body>
+</html>

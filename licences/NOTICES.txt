@@ -1,0 +1,10 @@
+This site is built from these open source projects:
+
+r6-dissect (MIT), the replay parser, with compatibility patches: r6-dissect.txt
+  https://github.com/redraskal/r6-dissect
+Go runtime support file wasm_exec.js (BSD-3-Clause): go.txt
+Go libraries compiled into the parser: go-modules.txt
+Pyodide 314.0.8 (MPL-2.0), Python in the browser; includes CPython (PSF licence)
+  https://github.com/pyodide/pyodide
+Tailwind CSS (MIT): tailwindcss.txt
+Chart.js (MIT): chartjs.txt

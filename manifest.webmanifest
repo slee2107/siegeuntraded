@@ -1,0 +1,14 @@
+{
+  "name": "Untraded: Siege replay stats and coaching",
+  "short_name": "Untraded",
+  "description": "Read your Rainbow Six Siege match replays in the browser: stats, round timelines and what keeps losing you rounds. Nothing is uploaded.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080a0e",
+  "theme_color": "#12161d",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
