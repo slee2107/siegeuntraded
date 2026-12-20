@@ -10,17 +10,18 @@
   <meta property="og:title" content="Untraded: what keeps losing you Siege rounds">
   <meta property="og:description" content="Stats and coaching from your own match replays. Free, and nothing is uploaded.">
   <meta name="description" content="Read your Rainbow Six Siege match replays: stats, round timelines and what keeps losing you rounds.">
-  <meta name="theme-color" content="#12161d">
+  <meta name="theme-color" content="#08100f">
   <link rel="icon" href="static/icon.svg" type="image/svg+xml">
   <script src="static/vendor/chart-4.4.4.umd.js"></script>
+  <link rel="stylesheet" href="static/css/tokens.css">
   <link rel="stylesheet" href="static/css/utilities.css">
   <link rel="stylesheet" href="static/css/app.css">
 </head>
 <body>
   <header class="topbar">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-      <h1><button id="btn-home" class="brand" type="button" title="Your matches"><span>//</span>UNTRADED</button></h1>
-      <div id="ai-status" class="chip" title="Coaching engine">checking…</div>
+      <h1><button id="btn-home" class="brand" type="button" title="Your matches">Untraded</button></h1>
+      <div id="ai-status" title="Coaching engine" hidden></div>
       <div class="ml-auto flex flex-wrap gap-2">
         <button id="btn-sample" class="btn btn-primary">Try a demo match</button>
         <button id="btn-files" class="btn">Open files</button>
@@ -39,19 +40,11 @@
         <div id="boot" class="card muted">Starting the analyzer… the first visit downloads about 7 MB.</div>
       </div>
       <div id="dropzone" class="dropzone" tabindex="0" role="button">
-        <div class="text-3xl font-extrabold tracking-tight">Find what’s losing you rounds</div>
+        <h2>Find what’s losing you rounds</h2>
         <p class="muted mt-3">Drop a Rainbow Six Siege <code>.rec</code> file, a zipped match folder, or whole
-          <code>Match-…</code> folders here. Several matches at once unlocks cross-match trends.</p>
+          <code>Match-…</code> folders here. Your maps, teammates, habits and rounds are mapped from what you give it.</p>
         <p class="muted mt-1">Replays are read in your browser and never leave your computer.</p>
       </div>
-      <ul id="pitch" class="gap-3">
-        <li class="card"><strong>Why you lose rounds</strong>
-          <p class="muted small mt-1">The habits that cost you, with the round and time to re-watch.</p></li>
-        <li class="card"><strong>Your stats</strong>
-          <p class="muted small mt-1">K/D, KOST, entry duels, operators and maps, for you and anyone you have played with.</p></li>
-        <li class="card"><strong>Every round, kill by kill</strong>
-          <p class="muted small mt-1">A timeline for your notes, win probability, and a report card to share.</p></li>
-      </ul>
     </section>
 
     <section id="dashboard" hidden>
@@ -60,7 +53,7 @@
       <div id="view"></div>
     </section>
 
-    <details class="card glossary mt-3">
+    <details class="glossary mt-3">
       <summary class="muted small">What these numbers mean</summary>
       <dl class="small mt-2">
         <dt>KOST</dt><dd>Share of rounds where you got a kill, played the objective, survived or were traded.</dd>

@@ -1,6 +1,6 @@
 // Keeps the whole site on the visitor's device, so it opens at once and works
 // offline. scripts/build_web.py fills in the version and the file list.
-const VERSION = "85fb0ee7c5cfa0b5";
+const VERSION = "b2b468ef276ca4e3";
 const FILES = [
   "./",
   "apple-touch-icon.png",
@@ -19,16 +19,19 @@ const FILES = [
   "pyodide/pyodide.mjs",
   "pyodide/python_stdlib.zip",
   "static/css/app.css",
+  "static/css/tokens.css",
   "static/css/utilities.css",
   "static/icon.svg",
   "static/js/app.js",
   "static/js/cardimage.js",
   "static/js/career.js",
   "static/js/charts.js",
+  "static/js/cloud.js",
   "static/js/data.js",
   "static/js/dom.js",
   "static/js/engine-worker.js",
   "static/js/export.js",
+  "static/js/graph.js",
   "static/js/home.js",
   "static/js/notes.js",
   "static/js/overview.js",
@@ -41,6 +44,9 @@ const FILES = [
   "static/js/watch.js",
   "static/vendor/chart-4.4.4.umd.js",
   "static/vendor/chart.js.LICENSE.md",
+  "static/vendor/figtree-latin-ext.woff2",
+  "static/vendor/figtree-latin.woff2",
+  "static/vendor/figtree.LICENSE",
   "static/vendor/tailwindcss.LICENSE"
 ];
 const CACHE = `untraded-${VERSION}`;

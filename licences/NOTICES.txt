@@ -8,3 +8,4 @@ Pyodide 314.0.8 (MPL-2.0), Python in the browser; includes CPython (PSF licence)
   https://github.com/pyodide/pyodide
 Tailwind CSS (MIT): tailwindcss.txt
 Chart.js (MIT): chartjs.txt
+Figtree typeface (SIL Open Font License 1.1): figtree.txt

@@ -5,12 +5,11 @@ import { COLORS } from "./charts.js";
 const WIDTH = 1000;
 const PAD = 40;
 const ROW = 30;
-const INK = "#eef1f5";
-const ACCENT = "#fbb315";
-const LINE = "#262d39";
+const INK = "#e8f0ee";
+const LINE = "#22383a";
 const COLUMNS = [["Player", 0], ["K", 360], ["D", 430], ["K/D", 500], ["HS%", 590], ["KOST", 690], ["Open", 790], ["Clutch", 865]];
 
-const font = (size, weight = 400) => `${weight} ${size}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+const font = (size, weight = 400) => `${weight} ${size}px Figtree, "Segoe UI", system-ui, sans-serif`;
 
 // `content` holds what the page already worked out: result, stats, highlights and leaks.
 export function cardImage(report, content) {
@@ -31,22 +30,19 @@ export function cardImage(report, content) {
   };
   const rule = (y) => { ctx.fillStyle = LINE; ctx.fillRect(PAD, y, WIDTH - 2 * PAD, 1); };
 
-  ctx.fillStyle = "#12161d";
+  ctx.fillStyle = COLORS.surface;
   ctx.fillRect(0, 0, WIDTH, height);
-  ctx.fillStyle = ACCENT;
-  ctx.fillRect(0, 0, WIDTH, 6);
 
   const m = report.match;
-  text("//", PAD, 56, { size: 22, weight: 900, color: ACCENT });
-  text("UNTRADED", PAD + 24, 56, { size: 22, weight: 900 });
-  text(`${m.map} · ${content.result}`, PAD, 110, { size: 40, weight: 900, max: 640 });
+  text("Untraded", PAD, 56, { size: 22, weight: 650 });
+  text(`${m.map} · ${content.result}`, PAD, 110, { size: 40, weight: 650, max: 640 });
   text(content.subtitle, PAD, 140, { color: COLORS.muted, max: 640 });
-  text(`${m.score[you]} – ${m.score[1 - you]}`, WIDTH - PAD, 118, { size: 54, weight: 900, align: "right" });
+  text(`${m.score[you]} – ${m.score[1 - you]}`, WIDTH - PAD, 118, { size: 54, weight: 650, align: "right" });
 
   content.stats.forEach(([label, value], i) => {
     const x = PAD + i * ((WIDTH - 2 * PAD) / content.stats.length);
     text(label, x, 190, { size: 15, color: COLORS.muted });
-    text(value, x, 228, { size: 32, weight: 800 });
+    text(value, x, 228, { size: 32, weight: 500 });
   });
 
   let y = 290;

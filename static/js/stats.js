@@ -1,5 +1,5 @@
 // Tracker-style stats for you, or anyone who appears in your saved matches.
-import { h, card, table, tile, fmtPct, fmtNum } from "./dom.js";
+import { h, card, table, statStrip, fmtPct, fmtNum } from "./dom.js";
 import { COLORS, chartCard, referenceLine } from "./charts.js";
 
 const sorts = new Map(); // table id -> {column, down}, kept while the home screen repaints
@@ -21,7 +21,7 @@ export function impactCard(impact, who = "") {
     const gap = Math.round(item.yes.pct - item.no.pct);
     return [MOMENTS[item.key](who), rate(item.yes), rate(item.no),
       h("span", { class: `chip ${gap >= 10 ? "chip-win" : gap <= -10 ? "chip-loss" : ""}` },
-        `${gap > 0 ? "▲ +" : gap < 0 ? "▼ −" : "● "}${Math.abs(gap)}`)];
+        `${gap > 0 ? "+" : gap < 0 ? "−" : ""}${Math.abs(gap)} points`)];
   });
   return card(who ? `What changes ${who}’s round win rate` : "What changes your win rate", h("div", {},
     table(["When…", "Won", "If not", "Gap"], rows),
@@ -127,7 +127,7 @@ function header(data, pick, filter, narrow) {
       .filter(Boolean).join(" · ");
   return h("div", { class: "card space-y-2" },
     h("div", { class: "flex flex-wrap items-baseline gap-2" },
-      h("span", { class: "focus-title" }, stats.name), h("span", { class: "chip" }, note || "Seen in your matches")),
+      h("span", { class: "panel-title" }, stats.name), h("span", { class: "chip" }, note || "Seen in your matches")),
     h("p", { class: "muted small" },
       `From ${stats.record.matches} saved match${stats.record.matches === 1 ? "" : "es"}, ` +
       `${stats.overall.rounds} rounds. Rank and lifetime totals are not stored in replay files.`),
@@ -140,18 +140,19 @@ function headline(stats, yours) {
   const entries = overall.entry_kills + overall.entry_deaths;
   // Under someone else's numbers, yours for the same filter.
   const you = (text, value) => (yours ? `${text} · you: ${value(yours)}` : text);
-  return h("div", { class: "grid grid-cols-2 lg:grid-cols-4 gap-3" },
-    tile("Match win rate", fmtPct(record.match_win_rate),
-      you(`${record.wins}–${record.losses}${record.draws ? `–${record.draws}` : ""}`, (y) => fmtPct(y.record.match_win_rate))),
-    tile("Round win rate", fmtPct(overall.win_rate), you(`${overall.won} of ${overall.rounds}`, (y) => fmtPct(y.overall.win_rate))),
-    tile("K/D", fmtNum(overall.kd), you(`${overall.kills} kills, ${overall.deaths} deaths`, (y) => fmtNum(y.overall.kd))),
-    tile("Kills per round", fmtNum(overall.kills_per_round), you("enemy kills only", (y) => fmtNum(y.overall.kills_per_round))),
-    tile("Headshots", fmtPct(overall.hs_pct), you("of kills", (y) => fmtPct(y.overall.hs_pct))),
-    tile("KOST", fmtPct(overall.kost), you("kill, objective, survive or trade", (y) => fmtPct(y.overall.kost))),
-    tile("Survived", fmtPct(overall.survival), you("of rounds", (y) => fmtPct(y.overall.survival))),
-    tile("Entry duels", `${overall.entry_kills}–${overall.entry_deaths}`,
+  return statStrip([
+    ["Match win rate", fmtPct(record.match_win_rate),
+      you(`${record.wins}–${record.losses}${record.draws ? `–${record.draws}` : ""}`, (y) => fmtPct(y.record.match_win_rate))],
+    ["Round win rate", fmtPct(overall.win_rate), you(`${overall.won} of ${overall.rounds}`, (y) => fmtPct(y.overall.win_rate))],
+    ["K/D", fmtNum(overall.kd), you(`${overall.kills} kills, ${overall.deaths} deaths`, (y) => fmtNum(y.overall.kd))],
+    ["Kills per round", fmtNum(overall.kills_per_round), you("enemy kills only", (y) => fmtNum(y.overall.kills_per_round))],
+    ["Headshots", fmtPct(overall.hs_pct), you("of kills", (y) => fmtPct(y.overall.hs_pct))],
+    ["KOST", fmtPct(overall.kost), you("kill, objective, survive or trade", (y) => fmtPct(y.overall.kost))],
+    ["Survived", fmtPct(overall.survival), you("of rounds", (y) => fmtPct(y.overall.survival))],
+    ["Entry duels", `${overall.entry_kills}–${overall.entry_deaths}`,
       you(entries ? `${Math.round((100 * overall.entry_kills) / entries)}% of first fights won` : "no first fights yet",
-        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`)));
+        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`)],
+  ]);
 }
 
 function highlights(stats) {
@@ -168,7 +169,7 @@ function highlights(stats) {
       : h("p", { class: "muted small" }, "No last-alive rounds yet.")),
     card("Multi-kill rounds", h("div", { class: "grid grid-cols-4 gap-2 text-center" },
       stats.multikills.map((m) => h("div", {},
-        h("div", { class: "tile-value" }, m.rounds), h("div", { class: "muted small" }, names[m.kills]))))),
+        h("div", { class: "stat-value" }, m.rounds), h("div", { class: "muted small" }, names[m.kills]))))),
     card("Teamplay", sortable("teamplay", [
       { title: "What", value: (r) => r[0] },
       { title: "Count", value: (r) => r[1] },

@@ -1,0 +1,75 @@
+/* Design tokens: every colour, type size, weight and space the app uses is named here. */
+
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("../vendor/figtree-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Figtree";
+  font-weight: 300 900;
+  font-display: swap;
+  src: url("../vendor/figtree-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1D00-1DBF, U+1E00-1E9F,
+    U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  color-scheme: dark;
+
+  /* surfaces, darkest first */
+  --page: #08100f;
+  --surface: #0f1a1a;
+  --raised: #152423;
+  --hover: #1c2f2e;
+  --line: #22383a;
+  --line-strong: #37575a;
+
+  /* text */
+  --ink: #e8f0ee;
+  --ink-2: #bccbc8;
+  --muted: #87a09c;
+
+  /* selection and the one primary action */
+  --accent: #dcc28a;
+  --accent-ink: #191308;
+  /* toolbar fill */
+  --teal: #1b4542;
+
+  /* meaning. Your team is always blue, the enemy orange. */
+  --team-you: #4a9df0;
+  --team-enemy: #e9762b;
+  --side-attack: #bd8b2c;
+  --side-defense: #2aa893;
+  --good: #3cbf85;
+  --warning: #e6b23f;
+  --critical: #e4595c;
+
+  --font: "Figtree", "Segoe UI", system-ui, sans-serif;
+  --weight-text: 400;
+  --weight-medium: 500;
+  --weight-strong: 650;
+
+  --text-xs: .75rem;
+  --text-sm: .8125rem;
+  --text-md: .9375rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: 2rem;
+  --text-3xl: 3rem;
+
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+}

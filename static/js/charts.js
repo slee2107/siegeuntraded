@@ -1,7 +1,8 @@
 import { h, card, table } from "./dom.js";
 
-export const COLORS = { you: "#338ced", enemy: "#e76624", grid: "#262d39", muted: "#95a0b0", surface: "#12161d" };
-export const SERIES = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+export const COLORS = { you: "#4a9df0", enemy: "#e9762b", grid: "#22383a", muted: "#87a09c", surface: "#0f1a1a" };
+const FONT = 'Figtree, "Segoe UI", system-ui, sans-serif';
+export const SERIES = ["#4a9df0", "#e9762b", "#2aa893", "#bd8b2c", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
 
 let live = [];
 
@@ -24,7 +25,7 @@ export function referenceLine(axis, value, label) {
       ctx.fillStyle = COLORS.muted;
       ctx.lineWidth = 1.5;
       ctx.setLineDash([6, 4]);
-      ctx.font = "11px system-ui";
+      ctx.font = `12px ${FONT}`;
       ctx.beginPath();
       if (axis === "x") {
         ctx.moveTo(at, chartArea.top);
@@ -49,7 +50,7 @@ export const barValues = (format) => ({
     const { ctx } = chart;
     ctx.save();
     ctx.fillStyle = COLORS.muted;
-    ctx.font = "11px system-ui";
+    ctx.font = `12px ${FONT}`;
     ctx.textBaseline = "middle";
     chart.data.datasets.forEach((set, i) => {
       chart.getDatasetMeta(i).data.forEach((bar, j) => {
@@ -76,7 +77,7 @@ export function chartCard(title, config, { headers, rows, height = 260, extra = 
   }
   window.Chart.defaults.color = COLORS.muted;
   window.Chart.defaults.borderColor = COLORS.grid;
-  window.Chart.defaults.font.family = 'system-ui, -apple-system, "Segoe UI", sans-serif';
+  window.Chart.defaults.font.family = FONT;
   config.options = { maintainAspectRatio: false, animation: false, ...config.options };
   queueMicrotask(() => {
     if (canvas.isConnected) live.push(new window.Chart(canvas, config));

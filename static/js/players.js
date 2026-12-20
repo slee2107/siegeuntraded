@@ -1,4 +1,4 @@
-import { h, card, tile, table, dot, leakItem, fmtPct, fmtNum, teamLabel } from "./dom.js";
+import { h, card, statStrip, table, dot, leakItem, fmtPct, fmtNum, teamLabel } from "./dom.js";
 
 function fixList(fixes) {
   return h("div", { class: "space-y-2" }, fixes.map((fix, i) =>
@@ -80,13 +80,14 @@ export function renderPlayers(ctx) {
       h("span", { class: "muted small" }, `${teamLabel(report, player.team)} · ${player.rounds} rounds`),
       openStats && h("button", { type: "button", class: "btn btn-small ml-auto",
         onclick: () => openStats(player.profile_id || player.name) }, "Stats across all matches ›")),
-    h("div", { class: "grid grid-cols-2 lg:grid-cols-6 gap-3" },
-      tile("K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`),
-      tile("KOST", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds} rounds`),
-      tile("Headshot", fmtPct(player.hs_pct), `${player.headshots} headshot ${player.headshots === 1 ? "kill" : "kills"}`),
-      tile("Opening", `${player.opening_kills}–${player.opening_deaths}`, "kills–deaths"),
-      tile("Trades", player.trade_kills, `${player.traded_deaths} of your deaths traded`),
-      tile("Clutch", `${player.clutch_wins}/${player.clutch_attempts}`, "1vX won / attempted")),
+    statStrip([
+      ["K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`],
+      ["KOST", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds} rounds`],
+      ["Headshot", fmtPct(player.hs_pct), `${player.headshots} headshot ${player.headshots === 1 ? "kill" : "kills"}`],
+      ["Opening", `${player.opening_kills}–${player.opening_deaths}`, "kills–deaths"],
+      ["Trades", player.trade_kills, `${player.traded_deaths} of your deaths traded`],
+      ["Clutch", `${player.clutch_wins}/${player.clutch_attempts}`, "1vX won / attempted"],
+    ]),
     coachPanel(ctx, player),
     card(`Personal leaks (${leaks.length})`, h("div", { class: "space-y-2" },
       leaks.length ? leaks.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None flagged."))),

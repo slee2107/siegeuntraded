@@ -48,7 +48,7 @@ function currentReport() {
 }
 
 // The address names the open screen, so refresh, Back and bookmarks work:
-// #match/<id>/<tab>[/<round>], #sample/<tab>, #stats/<player>, or nothing for the home screen.
+// #match/<id>/<tab>[/<round>], #sample/<tab>, #rounds, #matches, #stats/<player>, or nothing for the map.
 function setAddress(hash, push = false) {
   if (hash === location.hash.slice(1)) return;
   const url = hash ? `#${hash}` : location.pathname + location.search;
@@ -225,7 +225,8 @@ async function route() {
   visit += 1;
   const [screen, first, second, round] = readAddress();
   if (screen !== "sample" && !(screen === "match" && first)) {
-    showHome(screen === "stats" ? { view: "stats", player: first || null } : { view: "coach" });
+    if (screen === "stats") showHome({ view: "stats", player: first || null });
+    else showHome({ view: screen === "rounds" || screen === "matches" ? screen : "map" });
     return;
   }
   const loaded = screen === "sample" ? loadSample(first) : openMatch(first, second);
@@ -234,7 +235,7 @@ async function route() {
   if (!failure && turn === visit && screen === "match" && Number(round)) jumpToRound(Number(round));
   if (failure) {
     setAddress("");
-    showHome({ view: "coach" });
+    showHome({ view: "map" });
     setStatus(failure, true);
   }
 }
@@ -265,7 +266,7 @@ async function takeFolder(files) {
     return;
   }
   setAddress("");
-  showHome({ view: "coach" });
+  showHome({ view: "map" });
   window.scrollTo(0, 0);
 }
 
@@ -295,7 +296,7 @@ async function droppedFiles(transfer) {
 function wireInputs() {
   document.addEventListener("keydown", tabKeys);
   $("btn-home").addEventListener("click", () => {
-    setAddress("", true); // the match list
+    setAddress("", true); // the map
     route();
   });
   window.addEventListener("popstate", route);
@@ -343,8 +344,8 @@ function wireInputs() {
 wireInputs();
 request("/api/health")
   .then((health) => {
-    $("ai-status").textContent = health.ai_provider ? `AI coach: ${health.ai_provider}` : "Rule-based coach";
-    $("ai-status").hidden = Boolean(web) && !health.ai_provider; // the website has no choice to show
+    $("ai-status").textContent = health.ai_provider ? `AI coach: ${health.ai_provider}` : "";
+    $("ai-status").hidden = !health.ai_provider;
     if (!health.parser) setStatus("r6-dissect is not installed yet; it will be downloaded on first parse.");
   })
   .catch((error) => setStatus(error.message, true));

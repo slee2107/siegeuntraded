@@ -75,7 +75,7 @@ export function renderReportCard(ctx) {
   const m = report.match;
   const you = m.recorder_team;
   const k = report.teams[you].kpis;
-  const result = m.winner === null ? "DRAW" : m.winner === you ? "VICTORY" : "DEFEAT";
+  const result = m.winner === null ? "Draw" : m.winner === you ? "Victory" : "Defeat";
 
   const stat = (label, value) => h("div", {},
     h("div", { class: "muted small" }, label), h("div", { class: "text-2xl font-extrabold" }, value));
@@ -103,7 +103,7 @@ export function renderReportCard(ctx) {
     h("article", { class: "report-card" },
       h("div", { class: "flex flex-wrap justify-between items-end gap-3" },
         h("div", {},
-          h("div", { class: "brand" }, h("span", {}, "//"), "UNTRADED"),
+          h("div", { class: "brand" }, "Untraded"),
           h("h2", { class: "text-3xl font-black mt-2" }, `${m.map} · ${result}`),
           h("div", { class: "muted small" }, subtitle)),
         h("div", { class: "score num" }, `${m.score[you]} – ${m.score[1 - you]}`)),

@@ -94,7 +94,7 @@ function roundCard(ctx, round) {
   const you = report.match.recorder_team;
   const leaks = report.leaks.filter((l) => l.round === round.number);
   const result = round.winner === null ? h("span", { class: "chip" }, "no result")
-    : round.winner === you ? h("span", { class: "chip chip-win" }, "✔ Won") : h("span", { class: "chip chip-loss" }, "✖ Lost");
+    : round.winner === you ? h("span", { class: "chip chip-win" }, "Won") : h("span", { class: "chip chip-loss" }, "Lost");
   const clutches = round.clutches.map((c) =>
     `${c.player} 1v${c.versus} at ${c.time}: ${c.won ? "won" : "lost"}`).join(" · ");
   const open = state.openRounds.has(round.number);

@@ -15,6 +15,20 @@ export function h(tag, props = {}, ...children) {
   return el;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+
+export function svg(tag, props = {}, ...children) {
+  const el = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value !== null && value !== undefined) el.setAttribute(key, value);
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child === null || child === undefined || child === false) continue;
+    el.append(child instanceof Node ? child : document.createTextNode(String(child)));
+  }
+  return el;
+}
+
 const FOCUSABLE = "button, select, input, summary, a[href], [tabindex]";
 const nameOf = (el) => `${el.tagName}|${el.getAttribute("aria-label") || el.textContent}`;
 
@@ -63,11 +77,12 @@ export function card(title, body, extra = null, cls = "") {
     h("div", { class: "card-head" }, h("h2", {}, title), extra), body);
 }
 
-export function tile(label, value, sub) {
-  return h("div", { class: "card" },
-    h("h2", {}, label),
-    h("div", { class: "tile-value" }, value),
-    h("div", { class: "muted small" }, sub));
+// Figures side by side in one ruled panel: [label, value, note] each.
+export function statStrip(entries) {
+  return h("div", { class: "stats" }, entries.map(([label, value, sub]) => h("div", {},
+    h("div", { class: "stat-label" }, label),
+    h("div", { class: "stat-value num" }, value),
+    h("div", { class: "stat-sub" }, sub))));
 }
 
 export function segmented(options, current, onPick) {
@@ -81,7 +96,7 @@ export function leakItem(report, leak, onJump) {
     h("div", { class: "flex flex-wrap items-center gap-2" },
       dot(report, leak.team),
       h("strong", {}, leak.title),
-      h("span", { class: `chip chip-${leak.severity}` }, leak.severity === "high" ? "▲ high" : "● medium"),
+      h("span", { class: "chip" }, leak.severity === "high" ? "high" : "medium"),
       h("span", { class: "chip num" }, `Round ${leak.round} · ${leak.time}`),
       onJump && h("button", { type: "button", class: "btn btn-small ml-auto", onclick: () => onJump(leak.round) }, "View round")),
     h("div", { class: "muted small mt-1" }, leak.detail));

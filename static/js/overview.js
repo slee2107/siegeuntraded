@@ -1,15 +1,16 @@
-import { h, card, tile, table, segmented, leakItem, fmtPct, fmtNum, teamLabel, words } from "./dom.js";
+import { h, card, statStrip, table, segmented, leakItem, fmtPct, fmtNum, teamLabel, words } from "./dom.js";
 import { COLORS, chartCard, referenceLine, barValues } from "./charts.js";
 
 const teamColor = (report, team) => (team === report.match.recorder_team ? COLORS.you : COLORS.enemy);
 
 function kpiRow(team) {
   const k = team.kpis;
-  return h("div", { class: "grid grid-cols-2 lg:grid-cols-4 gap-3" },
-    tile("Round win rate", fmtPct(k.round_win_rate.pct), `${k.round_win_rate.won} of ${k.round_win_rate.played} rounds`),
-    tile("Opening K/D", fmtNum(k.opening.kd), `${k.opening.kills} opening kills, ${k.opening.deaths} opening deaths`),
-    tile("Trade efficiency", fmtPct(k.trade_efficiency.pct), `${k.trade_efficiency.traded} of ${k.trade_efficiency.deaths} deaths refragged in 5s`),
-    tile("Man-advantage conversion", fmtPct(k.man_advantage.pct), `${k.man_advantage.converted} of ${k.man_advantage.had} rounds at +2 or better`));
+  return statStrip([
+    ["Round win rate", fmtPct(k.round_win_rate.pct), `${k.round_win_rate.won} of ${k.round_win_rate.played} rounds`],
+    ["Opening K/D", fmtNum(k.opening.kd), `${k.opening.kills} opening kills, ${k.opening.deaths} opening deaths`],
+    ["Trade efficiency", fmtPct(k.trade_efficiency.pct), `${k.trade_efficiency.traded} of ${k.trade_efficiency.deaths} deaths refragged in 5s`],
+    ["Man-advantage conversion", fmtPct(k.man_advantage.pct), `${k.man_advantage.converted} of ${k.man_advantage.had} rounds at +2 or better`],
+  ]);
 }
 
 function winProbability(report, team) {
@@ -147,7 +148,7 @@ function storyCard(report, jumpToRound) {
 
   const factors = h("ul", { class: "space-y-2" }, story.factors.map((f) =>
     h("li", { class: `leak ${f.tone}` },
-      h("strong", {}, `${f.tone === "good" ? "▲" : "▼"} ${f.title}`),
+      h("div", {}, h("strong", {}, f.title)),
       h("div", { class: "muted small mt-1" }, f.detail),
       f.rounds.length > 0 && h("div", { class: "flex flex-wrap gap-1 mt-1" }, roundButtons(f.rounds)))));
 
