@@ -1,8 +1,8 @@
 import { h, card, table } from "./dom.js";
 
-export const COLORS = { you: "#3f7be8", enemy: "#ea7a24", grid: "#27272e", muted: "#919190", surface: "#0c0c0e" };
+export const COLORS = { you: "#1f9be0", enemy: "#ee5f38", grid: "#232f45", muted: "#8d99af", surface: "#111722" };
 const FONT = 'Figtree, "Segoe UI", system-ui, sans-serif';
-export const SERIES = ["#3f7be8", "#ea7a24", "#12998f", "#b58a14", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
+export const SERIES = ["#1f9be0", "#ee5f38", "#12998f", "#b58a14", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"];
 
 let live = [];
 

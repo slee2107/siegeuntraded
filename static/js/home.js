@@ -11,7 +11,6 @@ const POLL_MS = 20000;
 const PAGE = 5;
 const MORE = 20; // rows added by each "Show more"
 const AUTO_KEY = "r6coach.autoImport";
-const VIEWS = [["map", "Map"], ["rounds", "Rounds"], ["matches", "Matches"], ["stats", "Stats"]];
 
 
 const VERDICTS = {
@@ -172,18 +171,6 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     render();
   }
 
-  function viewTabs() {
-    return h("nav", { class: "tabs home-tabs", role: "tablist" },
-      VIEWS.map(([id, label]) => h("button", {
-        type: "button", class: "tab", role: "tab", "aria-selected": String(state.view === id),
-        tabindex: state.view === id ? 0 : -1,
-        onclick: () => {
-          show({ view: id });
-          navigate(address(), false);
-        },
-      }, label)));
-  }
-
   async function refresh() {
     try {
       await load();
@@ -269,7 +256,7 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
     const chip = m.result === "win" ? "chip-win" : m.result === "loss" ? "chip-loss" : "";
     const label = m.result === "win" ? "Victory" : m.result === "loss" ? "Defeat" : "Draw";
     const sure = state.confirming === m.key;
-    return h("li", { class: "match-row" },
+    return h("li", { class: `match-row ${m.result}` },
       h("button", { type: "button", class: "match-open", onclick: () => openMatch(m.id) },
         h("span", { class: "match-map" }, h("strong", {}, m.map), h("span", { class: "muted small" }, when(m.timestamp))),
         h("span", { class: "match-result" }, h("span", { class: `chip ${chip}` }, label),
@@ -417,7 +404,8 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
       ],
       rounds: () => [
         importing(),
-        renderCloud({ rounds: state.history.rounds, matches, view: state.cloud, openRound,
+        !state.history.rounds?.length && h("div", { class: "card muted" }, "Your rounds appear here once a match is analyzed."),
+        state.history.rounds?.length > 0 && renderCloud({ rounds: state.history.rounds, matches, view: state.cloud, openRound,
           narrow: root.clientWidth < 700,
           change: (change, repaint = true) => {
             Object.assign(state.cloud, change);
@@ -430,13 +418,12 @@ export function createHome({ root, dropzone, request, openMatch, openRound, setS
         progress && trendCharts(progress),
         progress && profileCards(progress),
       ],
-      stats: () => (state.stats ? [importing(), renderStats(state.stats, controls)] : []),
+      stats: () => [importing(), renderStats(state.stats || { stats: null }, controls)],
     };
-    if (!views[state.view] || (state.view === "stats" && !progress)) state.view = "map";
+    if (!views[state.view]) state.view = "map";
     keepFocus(root, () => root.replaceChildren(...[
       askFirst && folder,
-      (matches.length > 0 || accountsOf(state.history) > 1) && h("div", { class: "flex flex-wrap items-center justify-between gap-3" },
-        viewTabs(), accountPicker(state.history, chooseAccount)),
+      accountsOf(state.history) > 1 && accountPicker(state.history, chooseAccount),
       ...views[state.view](),
       !askFirst && known && folder,
       known && dataCard({

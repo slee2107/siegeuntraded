@@ -92,7 +92,7 @@ function roundCard(ctx, round) {
   const story = [SIDES[round.sides[you]], ending].filter(Boolean).join(", ");
 
   return h("details", {
-    class: "card round", id: `round-${round.number}`, open: state.openRounds.has(round.number),
+    class: `card round ${round.winner === null ? "" : won ? "won" : "lost"}`, id: `round-${round.number}`, open: state.openRounds.has(round.number),
     ontoggle: (ev) => {
       if (ev.target.open) state.openRounds.add(round.number);
       else state.openRounds.delete(round.number);

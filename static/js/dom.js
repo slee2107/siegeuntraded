@@ -77,12 +77,46 @@ export function card(title, body, extra = null, cls = "") {
     h("div", { class: "card-head" }, h("h2", {}, title), extra), body);
 }
 
-// Figures side by side in one ruled panel: [label, value, note] each.
+const ICONS = {
+  target: "M12 3v4M12 17v4M3 12h4M17 12h4M6 12a6 6 0 1 0 12 0 6 6 0 1 0-12 0",
+  swords: "M4 4l10 10M20 4L10 14M6 16l2 2M18 16l-2 2M4 20l4-4M20 20l-4-4",
+  revenge: "M4 9h11a5 5 0 0 1 0 10H9M4 9l4-4M4 9l4 4",
+  shield: "M12 3l8 3v6c0 4-3 7-8 9-5-2-8-5-8-9V6z",
+};
+export const icon = (name) => svg("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true" },
+  svg("path", { d: ICONS[name] }));
+
+// Initials where a picture would be: replays hold none.
+export const avatar = (name, enemy = false) => h("span", { class: `avatar${enemy ? " enemy" : ""}`, "aria-hidden": "true" },
+  String(name || "?").replace(/[^\p{L}\p{N}]/gu, "").slice(0, 2).toUpperCase() || "?");
+
+// A ring shows a share of 100, so only a percentage gets one.
+function ring(value) {
+  const found = typeof value === "string" && /^([\d.]+)%$/.exec(value);
+  if (!found) return null;
+  const mark = h("span", { class: "stat-mark ring", "aria-hidden": "true" });
+  mark.style.setProperty("--share", found[1]);
+  return mark;
+}
+
+// One bar per match or round under a figure.
+function trail(values) {
+  const top = Math.max(1, ...values);
+  return h("div", { class: "stat-spark", "aria-hidden": "true" }, values.map((v) => {
+    const bar = h("i");
+    bar.style.height = `${Math.round((100 * v) / top)}%`;
+    return bar;
+  }));
+}
+
+// Figures side by side, a card each: [label, value, note, {icon, trail}].
 export function statStrip(entries) {
-  return h("div", { class: "stats" }, entries.map(([label, value, sub]) => h("div", {},
+  return h("div", { class: "stats" }, entries.map(([label, value, sub, extra = {}]) => h("div", {},
+    extra.icon ? h("span", { class: "stat-mark" }, icon(extra.icon)) : ring(value),
     h("div", { class: "stat-label" }, label),
     h("div", { class: "stat-value num" }, value),
-    h("div", { class: "stat-sub" }, sub))));
+    h("div", { class: "stat-sub" }, sub),
+    extra.trail?.length > 1 && trail(extra.trail))));
 }
 
 export function segmented(options, current, onPick) {

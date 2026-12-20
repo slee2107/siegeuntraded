@@ -1,6 +1,6 @@
 // The map on the home screen: you in the middle, five branches, the items of the
 // chosen branch fanned out, and a panel about whatever is selected.
-import { h, svg, fmtPct, fmtNum } from "./dom.js";
+import { h, svg, avatar, fmtPct, fmtNum } from "./dom.js";
 
 // Drawing units for the curves; the elements over them use the same numbers as percentages.
 const WIDTH = 1000;
@@ -93,7 +93,7 @@ const VERDICTS = {
   slipped: "Worse than before in your last match.",
 };
 
-function overview({ history }) {
+function overview({ history, pick }) {
   const progress = history?.progress;
   if (!history?.matches.length) {
     return [
@@ -123,7 +123,9 @@ function overview({ history }) {
         h("p", {}, focus.action),
         habitSpark(progress, focus.type),
         h("p", { class: "muted small" },
-          `${focus.latest} in your last ${focus.latest_rounds} rounds, ${focus.total} in total. ${VERDICTS[focus.verdict] || ""}`)]
+          `${focus.latest} in your last ${focus.latest_rounds} rounds, ${focus.total} in total. ${VERDICTS[focus.verdict] || ""}`),
+      h("button", { type: "button", class: "btn self-start", onclick: () => pick({ branch: "habits", leaf: focus.type }) },
+        "See where it happened")]
       : h("div", { class: "panel-title" }, progress ? "No recurring habit found" : "Your matches"),
     figures,
     session && h("p", { class: "muted small" },
@@ -226,6 +228,7 @@ export function renderMap({ history, selection, pick, open, openRound, viewPlaye
   const progress = history?.progress;
   const orb = h("button", { type: "button", class: "orb", onclick: () => pick({ leaf: null }),
     title: "Show your overall numbers" },
+  avatar(progress?.player || "You"),
   h("strong", {}, progress?.player || "You"),
   h("span", { class: "big num" }, fmtPct(share((history?.rounds || []).filter((r) => r.won).length, history?.rounds?.length))),
   h("span", { class: "muted small" }, "rounds won"));
@@ -254,7 +257,7 @@ export function renderMap({ history, selection, pick, open, openRound, viewPlaye
       ? [h("button", { type: "button", class: "btn btn-small self-start", onclick: () => pick({ leaf: null }) }, "‹ Overview"),
         h("div", { class: "panel-title" }, chosen.name),
         DETAIL[current.id](chosen, { history, open, openRound, viewPlayer })]
-      : overview({ history }));
+      : overview({ history, pick }));
 
   return h("div", { class: "map" }, graph, panel);
 }

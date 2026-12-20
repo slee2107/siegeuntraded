@@ -14,7 +14,7 @@ const PARSE_TIMEOUT_MS = 90000; // per round, like the local app
 
 // --- the analyzer worker -----------------------------------------------------
 
-const engine = new Worker(new URL("./engine-worker.js", import.meta.url), { type: "module" });
+const engine = new Worker(new URL("./engine-worker-70166f130725.js", import.meta.url), { type: "module" });
 const waiting = new Map();
 let calls = 0;
 let broken = "";

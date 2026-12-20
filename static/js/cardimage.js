@@ -5,8 +5,8 @@ import { COLORS } from "./charts.js";
 const WIDTH = 1000;
 const PAD = 40;
 const ROW = 30;
-const INK = "#f4f4f0";
-const LINE = "#27272e";
+const INK = "#f2f5fa";
+const LINE = "#232f45";
 const COLUMNS = [["Player", 0], ["K", 360], ["D", 430], ["K/D", 500], ["HS%", 590], ["KOST", 690], ["Open", 790], ["Clutch", 865]];
 
 const font = (size, weight = 400) => `${weight} ${size}px Figtree, "Segoe UI", system-ui, sans-serif`;

@@ -65,6 +65,19 @@ function readAddress() {
   });
 }
 
+const playedAt = (iso) => {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+};
+
+// Which screen the top bar marks as open.
+function markScreen(view) {
+  for (const button of $("mainnav").children) {
+    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+    else button.removeAttribute("aria-current");
+  }
+}
+
 function scoreboard(report) {
   const m = report.match;
   const you = m.recorder_team;
@@ -88,11 +101,12 @@ function scoreboard(report) {
         h("span", { class: "muted" }, " This app has not been checked against it, so some numbers may be wrong."))),
     h("div", { class: "flex items-center gap-4" },
       h("div", { class: "flex items-center gap-2" }, h("span", { class: "dot team-you" }), "Your team"),
-      h("div", { class: "score num" }, `${m.score[you]} – ${m.score[1 - you]}`),
+      h("div", { class: "score num", role: "img", "aria-label": `${m.score[you]} to ${m.score[1 - you]}` },
+        h("span", { class: "ours" }, m.score[you]), h("i"), h("span", { class: "theirs" }, m.score[1 - you])),
       h("div", { class: "flex items-center gap-2" }, "Enemy team", h("span", { class: "dot team-enemy" }))),
-    h("div", { class: "flex items-center gap-2" },
-      h("span", { class: `chip ${result === "Victory" ? "chip-win" : result === "Defeat" ? "chip-loss" : ""}` }, result),
-      picker));
+    h("div", { class: "result" },
+      h("span", { class: `result-badge ${result === "Victory" ? "win" : result === "Defeat" ? "loss" : ""}` }, result),
+      picker || h("span", { class: "muted small" }, playedAt(m.timestamp))));
 }
 
 function goHome() {
@@ -156,7 +170,11 @@ function jumpToRound(number) {
 
 const home = createHome({
   root: $("home"), dropzone: $("dropzone"), request, openMatch, openRound, setStatus, folderCard: web?.folderCard,
-  navigate: (hash, push) => { if (!$("landing").hidden) setAddress(hash, push); },
+  navigate: (hash, push) => {
+    if ($("landing").hidden) return;
+    setAddress(hash, push);
+    markScreen(hash.split("/")[0] || "map");
+  },
   dataActions: web?.dataActions,
 });
 
@@ -166,6 +184,7 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
   state.tab = tab;
   $("landing").hidden = true;
   $("dashboard").hidden = false;
+  markScreen("matches");
   // A step in the browser's history, so Back returns to where this was opened from.
   if (!location.hash.startsWith(`#${source}`)) history.pushState(null, "", `#${source}`);
   const found = analysis.matches.findIndex((r) => r.match.id === matchId);
@@ -177,6 +196,7 @@ function showHome(view = {}) {
   $("dashboard").hidden = true;
   $("landing").hidden = false;
   setStatus("");
+  markScreen(view.view);
   home.show(view);
 }
 
@@ -303,6 +323,13 @@ async function droppedFiles(transfer) {
 function wireInputs() {
   document.addEventListener("keydown", tabKeys);
   $("btn-home").addEventListener("click", goHome);
+  for (const button of $("mainnav").children) {
+    button.addEventListener("click", () => {
+      setAddress(button.dataset.view === "map" ? "" : button.dataset.view, true);
+      route();
+      window.scrollTo(0, 0);
+    });
+  }
   window.addEventListener("popstate", route);
   $("btn-sample").addEventListener("click", () => loadSample());
   $("btn-files").addEventListener("click", () => $("input-files").click());

@@ -137,6 +137,7 @@ function header(data, pick, filter, narrow) {
 
 function headline(stats, yours) {
   const { record, overall } = stats;
+  const recent = [...stats.matches].reverse().slice(-20);
   const entries = overall.entry_kills + overall.entry_deaths;
   // Under someone else's numbers, yours for the same filter.
   const you = (text, value) => (yours ? `${text} · you: ${value(yours)}` : text);
@@ -144,14 +145,15 @@ function headline(stats, yours) {
     ["Match win rate", fmtPct(record.match_win_rate),
       you(`${record.wins}–${record.losses}${record.draws ? `–${record.draws}` : ""}`, (y) => fmtPct(y.record.match_win_rate))],
     ["Round win rate", fmtPct(overall.win_rate), you(`${overall.won} of ${overall.rounds}`, (y) => fmtPct(y.overall.win_rate))],
-    ["K/D", fmtNum(overall.kd), you(`${overall.kills} kills, ${overall.deaths} deaths`, (y) => fmtNum(y.overall.kd))],
+    ["K/D", fmtNum(overall.kd), you(`${overall.kills} ${overall.kills === 1 ? "kill" : "kills"}, ${overall.deaths} ${overall.deaths === 1 ? "death" : "deaths"}`, (y) => fmtNum(y.overall.kd)),
+      { trail: recent.map((m) => m.kd) }],
     ["Kills per round", fmtNum(overall.kills_per_round), you("enemy kills only", (y) => fmtNum(y.overall.kills_per_round))],
     ["Headshots", fmtPct(overall.hs_pct), you("of kills", (y) => fmtPct(y.overall.hs_pct))],
-    ["KOST", fmtPct(overall.kost), you("kill, objective, survived or avenged", (y) => fmtPct(y.overall.kost))],
+    ["Useful rounds (KOST)", fmtPct(overall.kost), you("kill, objective, survived or avenged", (y) => fmtPct(y.overall.kost))],
     ["Survived", fmtPct(overall.survival), you("of rounds", (y) => fmtPct(y.overall.survival))],
-    ["Entry duels", `${overall.entry_kills}–${overall.entry_deaths}`,
-      you(entries ? `${Math.round((100 * overall.entry_kills) / entries)}% of first fights won` : "no first fights yet",
-        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`)],
+    ["First fights", `${overall.entry_kills}–${overall.entry_deaths}`,
+      you(entries ? `${Math.round((100 * overall.entry_kills) / entries)}% won, at the start of a round` : "none yet",
+        (y) => `${y.overall.entry_kills}–${y.overall.entry_deaths}`), { icon: "swords" }],
   ]);
 }
 
@@ -159,22 +161,24 @@ function highlights(stats) {
   const clutches = stats.clutches.filter((c) => c.attempts);
   const names = { 2: "2 kills", 3: "3 kills", 4: "4 kills", 5: "Aces" };
   const { overall } = stats;
-  return h("div", { class: "grid lg:grid-cols-3 gap-3" },
-    card("Clutches", clutches.length
-      ? sortable("clutches", [
-        { title: "Situation", value: (c) => c.versus },
-        { title: "Won", value: (c) => c.wins },
-        { title: "Tried", value: (c) => c.attempts },
-      ], clutches)
-      : h("p", { class: "muted small" }, "No last-alive rounds yet.")),
-    card("Multi-kill rounds", h("div", { class: "grid grid-cols-4 gap-2 text-center" },
-      stats.multikills.map((m) => h("div", {},
+  const teamplay = [["Revenge kills", overall.trade_kills], ["Deaths a teammate avenged", overall.traded_deaths],
+    ["Teamkills", overall.teamkills]];
+  // A box of nothing but zeros says nothing, so only those with something show.
+  const cards = [
+    clutches.length > 0 && card("Clutches", sortable("clutches", [
+      { title: "Situation", value: (c) => c.versus },
+      { title: "Won", value: (c) => c.wins },
+      { title: "Tried", value: (c) => c.attempts },
+    ], clutches)),
+    stats.multikills.some((m) => m.rounds) && card("Multi-kill rounds",
+      h("div", { class: "grid grid-cols-4 gap-2 text-center" }, stats.multikills.map((m) => h("div", {},
         h("div", { class: "stat-value" }, m.rounds), h("div", { class: "muted small" }, names[m.kills]))))),
-    card("Teamplay", sortable("teamplay", [
+    teamplay.some(([, count]) => count) && card("Teamplay", sortable("teamplay", [
       { title: "What", value: (r) => r[0] },
       { title: "Count", value: (r) => r[1] },
-    ], [["Revenge kills", overall.trade_kills], ["Deaths a teammate avenged", overall.traded_deaths],
-      ["Teamkills", overall.teamkills]])));
+    ], teamplay)),
+  ].filter(Boolean);
+  return cards.length > 0 && h("div", { class: "grid lg:grid-cols-3 gap-3" }, cards);
 }
 
 function kdChart(stats) {

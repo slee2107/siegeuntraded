@@ -10,7 +10,7 @@
   <meta property="og:title" content="Untraded: what keeps losing you Siege rounds">
   <meta property="og:description" content="Stats and coaching from your own match replays. Free, and nothing is uploaded.">
   <meta name="description" content="Read your Rainbow Six Siege match replays: stats, round timelines and what keeps losing you rounds.">
-  <meta name="theme-color" content="#000000">
+  <meta name="theme-color" content="#0a0e15">
   <link rel="icon" href="static/icon.svg" type="image/svg+xml">
   <script src="static/vendor/chart-4.4.4.umd.js"></script>
   <link rel="stylesheet" href="static/css/tokens.css">
@@ -20,12 +20,18 @@
 <body>
   <header class="topbar">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-      <h1><button id="btn-home" class="brand" type="button" title="Your matches">Untraded</button></h1>
+      <h1><button id="btn-home" class="brand" type="button" title="Your matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 21 10.5 2H15L8.5 21zM11 21l6.5-19H22l-6.5 19z"/></svg><span>Untraded</span></button></h1>
+      <nav id="mainnav" class="mainnav" aria-label="Screens">
+        <button type="button" data-view="map"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h6M11 12l6-6M11 12l6 6M3 12a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M17 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Map</span></button>
+        <button type="button" data-view="rounds"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7a2 2 0 1 0 4 0 2 2 0 1 0-4 0M15 6a2 2 0 1 0 4 0 2 2 0 1 0-4 0M10 13a2 2 0 1 0 4 0 2 2 0 1 0-4 0M5 18a2 2 0 1 0 4 0 2 2 0 1 0-4 0M16 17a2 2 0 1 0 4 0 2 2 0 1 0-4 0"/></svg><span>Rounds</span></button>
+        <button type="button" data-view="matches"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg><span>Matches</span></button>
+        <button type="button" data-view="stats"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 20v-7M12 20V6M17 20v-11"/></svg><span>Stats</span></button>
+      </nav>
       <div id="ai-status" title="Coaching engine" hidden></div>
       <div class="ml-auto flex flex-wrap gap-2">
-        <button id="btn-sample" class="btn btn-primary">Try a demo match</button>
-        <button id="btn-files" class="btn">Open files</button>
-        <button id="btn-folder" class="btn">Open folder</button>
+        <button id="btn-sample" class="btn btn-primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg><span>Try a demo match</span></button>
+        <button id="btn-files" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span>Open files</span></button>
+        <button id="btn-folder" class="btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg><span>Open folder</span></button>
       </div>
       <input id="input-files" type="file" multiple accept=".rec,.zip" hidden>
       <input id="input-folder" type="file" webkitdirectory multiple hidden>
