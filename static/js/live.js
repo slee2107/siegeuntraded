@@ -19,7 +19,7 @@ export const underWay = (folder, now = Date.now() / 1000) => now - folder.modifi
  * watched and offers the ways to change that.
  * Returns {tone, title, text, buttons}, or null when there is nothing to say.
  */
-export function liveStatus({ library, saved, site, auto, actions, now = Date.now() / 1000 }) {
+export function liveStatus({ library, saved, matches = [], site, auto, actions, now = Date.now() / 1000 }) {
   const newest = library.matches.reduce((a, b) => (!a || b.modified > a.modified ? b : a), null);
   const age = newest ? Math.max(0, now - newest.modified) : Infinity;
   const recent = age < LIVE_SECONDS;
@@ -48,8 +48,10 @@ export function liveStatus({ library, saved, site, auto, actions, now = Date.now
   }
   const off = auto ? "" : " Reading new matches automatically is switched off (see Matches).";
   if (recent) {
-    return { tone: "playing", title: "A match looks to be in progress",
-      text: `${roundCount(newest.rounds)} saved so far, the last one ${ago(age)}. ` +
+    // The map and score are known once its first round has been read.
+    const read = matches.find((m) => m.key === newest.key && m.score);
+    return { tone: "playing", title: read ? `A match looks to be in progress on ${read.map}` : "A match looks to be in progress",
+      text: `${read ? `Score so far ${read.score[0]}–${read.score[1]}. ` : ""}${roundCount(newest.rounds)} saved, the last one ${ago(age)}. ` +
         `Each round is added after it ends, and until the match is over your totals count the score so far.${off}`,
       buttons: [] };
   }

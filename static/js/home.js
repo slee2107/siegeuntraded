@@ -61,7 +61,7 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
   function tell() {
     if (!state.library || !state.history) return;
     const reload = () => { painted = ""; return refresh(); };
-    paintLive(live, liveStatus({ library: state.library, saved: state.history.saved, site, auto, actions: {
+    paintLive(live, liveStatus({ library: state.library, saved: state.history.saved, matches: state.history.matches, site, auto, actions: {
       chooseAgain: chooseFolder,
       watch: () => site.watchFolder(reload),
       reconnect: () => site.reconnect(reload),
@@ -175,7 +175,7 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
           : `${m.yours ? "" : `${m.you.name}: `}${m.you.kills}–${m.you.deaths} K–D · ${fmtPct(m.you.kost)} KOST`),
         h("span", { class: "muted small num" }, `${m.leaks} ${m.leaks === 1 ? "mistake" : "mistakes"}`),
         h("span", { class: "match-go", "aria-hidden": "true" }, "›")),
-      h("button", { type: "button", class: "btn btn-small", "aria-label": `Remove ${m.map} from history`,
+      h("button", { type: "button", class: "ghost", "aria-label": `Remove ${m.map} from history`,
         title: "Take this match out of your history. The replay file is not touched.",
         onclick: () => {
           if (!sure) {

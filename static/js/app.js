@@ -181,7 +181,7 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
   state.analysis = analysis;
   state.source = source;
   state.tab = tab;
-  $("landing").hidden = true;
+  $("landing").hidden = $("hero").hidden = true;
   $("dashboard").hidden = false;
   enter($("dashboard"));
   home.tell();
@@ -193,7 +193,7 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
 
 function showHome(view = {}) {
   $("dashboard").hidden = true;
-  $("landing").hidden = false;
+  $("landing").hidden = $("hero").hidden = false;
   enter($("landing"));
   setStatus("");
   home.show(view);
@@ -353,6 +353,10 @@ function wireInputs() {
   $("btn-home").addEventListener("click", goHome);
   window.addEventListener("popstate", route);
   $("btn-add").addEventListener("click", openAdd);
+  $("btn-how").addEventListener("click", () => {
+    $("glossary").open = true;
+    $("glossary").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("add-close").addEventListener("click", () => $("add").close());
   // A click on the dimmed page around the box closes it.
   $("add").addEventListener("click", (ev) => { if (ev.target === $("add")) $("add").close(); });

@@ -4,7 +4,7 @@
   color-scheme: dark;
 
   /* deep teal and near-black, from darkest to lightest */
-  --page: #081011;
+  --page: #0b1215;
   --surface: #0e1a1b;
   --raised: #142425;
   --hover: #1b3133;
@@ -28,8 +28,8 @@
   --bar-ink: #14201f;
 
   /* meaning. Your team is always blue, the enemy orange. */
-  --team-you: #58a9e6;
-  --team-enemy: #ee8148;
+  --team-you: #60a5fa;
+  --team-enemy: #fb923c;
   --side-attack: #d9a441;
   --side-defense: #5cb4c8;
   --good: #62c08f;

@@ -34,32 +34,27 @@ function rank(report, player, key) {
     topAll: player[key] === Math.max(...report.players.map((p) => p[key])) };
 }
 
-export function keyFacts(report) {
-  const you = report.players.find((p) => p.name === report.match.recorder);
-  if (!you) return [];
-  const rounds = report.rounds.map((r) => roundFor(report, r, you.name));
-  const facts = [];
-  const kills = rank(report, you, "kills");
-  if (kills.topAll) facts.push(`You were the top fragger of the match, with ${plural(you.kills, "kill")}.`);
-  else if (kills.top) facts.push(`You were your team’s top fragger, with ${plural(you.kills, "kill")}.`);
-  else facts.push(`You had your team’s ${ordinal(kills.team)}-most kills: ${you.kills}.`);
+const SHORT = ["1st", "2nd", "3rd", "4th", "5th"];
 
-  const firstDeaths = rounds.filter((r) => r.first).length;
-  const onlyDeaths = rounds.filter((r) => r.died && r.fate.startsWith("The only")).length;
-  const survived = rounds.filter((r) => !r.died).length;
-  if (firstDeaths) facts.push(`You were the first of your team to die in ${firstDeaths} of ${rounds.length} rounds.`);
-  if (onlyDeaths) facts.push(`You were the only one of your team to die in ${plural(onlyDeaths, "round")}.`);
-  facts.push(`You survived ${survived} of ${rounds.length} rounds.`);
-  if (you.opening_kills) facts.push(`You got the first kill of the round ${plural(you.opening_kills, "time")}.`);
-  if (you.opening_deaths) facts.push(`You were the first player killed in the round ${plural(you.opening_deaths, "time")}.`);
-  if (you.deaths) facts.push(`${you.traded_deaths} of your ${plural(you.deaths, "death")} ${you.traded_deaths === 1 ? "was" : "were"} avenged by a teammate within 5 seconds (${fmtPct(Math.round(100 * you.traded_deaths / you.deaths))}).`);
-  if (you.clutch_attempts) facts.push(`You won ${you.clutch_wins} of ${plural(you.clutch_attempts, "clutch")} as the last one alive.`);
-  return facts;
-}
-
+// Six figures about you in this match, laid out like the front page's Key stats.
 export function keyFactsCard(report) {
-  const facts = keyFacts(report);
-  return facts.length ? card("You in this match", h("ul", { class: "space-y-2" }, facts.map((f) => h("li", {}, f)))) : null;
+  const you = report.players.find((p) => p.name === report.match.recorder);
+  if (!you) return null;
+  const rounds = report.rounds.map((r) => roundFor(report, r, you.name));
+  const kills = rank(report, you, "kills");
+  const first = rounds.filter((r) => r.first || r.fate.startsWith("The only")).length;
+  const survived = rounds.filter((r) => !r.died).length;
+  const figure = (label, value, sub) => h("div", {},
+    h("div", { class: "stat-value num" }, value), h("div", { class: "stat-label" }, label), h("div", { class: "stat-sub" }, sub));
+  return card("You in this match", h("div", { class: "key-stats" },
+    figure("Kills on your team", SHORT[kills.team - 1] || `${kills.team}th`,
+      `${plural(you.kills, "kill")}${kills.topAll ? ", top fragger of the match" : kills.top ? ", your team’s top fragger" : ""}`),
+    figure("First of your team to die", `${first}/${rounds.length}`, "rounds"),
+    figure("Survived", `${survived}/${rounds.length}`, "rounds"),
+    figure("First kills", you.opening_kills, "got the first kill of the round"),
+    figure("First killed", you.opening_deaths, "first player killed in the round"),
+    figure("Deaths avenged", you.deaths ? fmtPct(Math.round(100 * you.traded_deaths / you.deaths)) : "–",
+      `${you.traded_deaths} of ${you.deaths}, within 5 seconds`)));
 }
 
 // One line per round: result, your kills, how you went out.

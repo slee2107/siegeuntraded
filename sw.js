@@ -1,6 +1,6 @@
 // Keeps the whole site on the visitor's device, so it opens at once and works
 // offline. scripts/build_web.py fills in the version and the file list.
-const VERSION = "173ba4fd2dd84200";
+const VERSION = "a01600dc6aa04303";
 const FILES = [
   "./",
   "apple-touch-icon.png",
@@ -22,6 +22,7 @@ const FILES = [
   "static/css/tokens.css",
   "static/css/utilities.css",
   "static/icon.svg",
+  "static/img/hero.jpg",
   "static/js/app.js",
   "static/js/busy.js",
   "static/js/data.js",
