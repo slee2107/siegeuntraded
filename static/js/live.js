@@ -60,7 +60,8 @@ export function liveStatus({ library, saved, site, auto, actions, now = Date.now
 
 /** Put the status in `box`; `quiet` screens only hear about a match under way. */
 export function paintLive(box, status, quiet) {
-  const show = status && (!quiet || status.tone === "playing");
+  // Only what needs attention: a match under way, or new matches that will not appear by themselves.
+  const show = status && status.tone !== "on" && (!quiet || status.tone === "playing");
   box.hidden = !show;
   if (!show) {
     box.dataset.said = "";

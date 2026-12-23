@@ -4,13 +4,13 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Untraded: Rainbow Six Siege replay stats and coaching</title>
+  <title>SiegeUntraded: Rainbow Six Siege replay stats and coaching</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <meta property="og:title" content="Untraded: what keeps losing you Siege rounds">
+  <meta property="og:title" content="SiegeUntraded: what keeps losing you Siege rounds">
   <meta property="og:description" content="Stats and coaching from your own match replays. Free, and nothing is uploaded.">
   <meta name="description" content="Read your Rainbow Six Siege match replays: stats, round timelines and what keeps losing you rounds.">
-  <meta name="theme-color" content="#0a0e15">
+  <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="static/css/tokens.css">
   <link rel="stylesheet" href="static/css/utilities.css">
@@ -19,13 +19,7 @@
 <body>
   <header class="topbar">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3">
-      <h1><button id="btn-home" class="brand" type="button" title="Your matches"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 21 10.5 2H15L8.5 21zM11 21l6.5-19H22l-6.5 19z"/></svg><span>Untraded</span></button></h1>
-      <nav id="mainnav" class="mainnav" aria-label="Screens">
-        <button type="button" data-view="map"><span>Overview</span></button>
-        <button type="button" data-view="rounds"><span>Rounds</span></button>
-        <button type="button" data-view="matches"><span>Matches</span></button>
-        <button type="button" data-view="stats"><span>My stats</span></button>
-      </nav>
+      <h1><button id="btn-home" class="brand" type="button" title="Your matches">SiegeUntraded</button></h1>
       <div id="ai-status" title="Coaching engine" hidden></div>
       <button id="btn-add" class="btn btn-primary ml-auto" type="button" aria-haspopup="dialog"><span>Add matches</span></button>
       <input id="input-files" type="file" multiple accept=".rec,.zip" hidden>
@@ -38,18 +32,21 @@
     <div id="live" class="live" role="status" hidden></div>
 
     <section id="landing" class="space-y-3">
+      <div class="hero">
+        <h2>Match Replay Analysis</h2>
+        <p>Reads your .rec replays &middot; Private, in your browser</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="btn btn-primary" data-add>Add replay folder</button>
+          <button type="button" class="btn btn-primary" id="hero-example" data-example>See an example</button>
+        </div>
+      </div>
       <div id="welcome" class="card welcome" hidden>
-        <h2>Find what’s losing you rounds</h2>
-        <p>Siege saves a replay of your matches on your PC. Untraded reads them and shows your stats and the mistakes you repeat.</p>
+        <p>Siege saves a replay of your matches on your PC. SiegeUntraded reads them and shows your stats and the mistakes you repeat.</p>
         <ol class="steps">
           <li><strong>Add your matches.</strong> Press the button and follow the steps to find your replay folder.</li>
           <li><strong>Wait while they are read.</strong> A bar at the bottom of the screen shows how far it has got.</li>
-          <li><strong>See what to work on.</strong> Overview names your most costly habit; Matches explains why you won or lost each one.</li>
+          <li><strong>Open a match.</strong> It shows a summary, a scoreboard and every round, with the mistakes that cost you.</li>
         </ol>
-        <div class="flex flex-wrap gap-2">
-          <button type="button" class="btn btn-primary" data-add>Add matches</button>
-          <button type="button" class="btn" data-example>See an example first</button>
-        </div>
         <p class="muted small">Replays are read in your browser and never leave your computer.</p>
       </div>
       <div id="home" class="space-y-3">
@@ -60,7 +57,6 @@
     <section id="dashboard" hidden>
       <div id="scoreboard"></div>
       <nav id="tabs" class="tabs" role="tablist"></nav>
-      <p id="tab-about" class="muted small about"></p>
       <div id="view"></div>
     </section>
 

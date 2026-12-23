@@ -14,7 +14,7 @@ const PARSE_TIMEOUT_MS = 90000; // per round, like the local app
 
 // --- the analyzer worker -----------------------------------------------------
 
-const engine = new Worker(new URL("./engine-worker-28ee78405904.js", import.meta.url), { type: "module" });
+const engine = new Worker(new URL("./engine-worker-57d7a3fd1961.js", import.meta.url), { type: "module" });
 const waiting = new Map();
 let calls = 0;
 let broken = "";
@@ -24,6 +24,7 @@ engine.onmessage = ({ data }) => {
     document.getElementById("boot")?.remove();
     // Only now that everything has been downloaded once: keep it for offline use.
     navigator.serviceWorker?.register(new URL("../../sw.js", import.meta.url))
+      .then(offerUpdates)
       .catch(() => {}); // the site works without it
   } else if (data.id === undefined) {
     fail(data.failure);
@@ -35,6 +36,32 @@ engine.onmessage = ({ data }) => {
   }
 };
 engine.onerror = () => fail("The analyzer could not start. This site needs a current browser.");
+
+// A new version is downloaded quietly and waits. Switching is the reader's call,
+// so a page is never half one version and half another.
+function offerUpdates(registration) {
+  const offer = () => {
+    const waiting = registration.waiting;
+    if (!waiting || !navigator.serviceWorker.controller || document.getElementById("update")) return;
+    const bar = h("div", { id: "update", class: "live playing", role: "status" },
+      h("span", { class: "live-text" }, h("strong", {}, "A new version is ready. "), "Update to get the latest changes."),
+      h("button", { type: "button", class: "btn btn-small btn-primary", onclick: () => {
+        bar.querySelector("button").disabled = true;
+        navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+        waiting.postMessage("update");
+      } }, "Update now"));
+    document.querySelector("main").prepend(bar);
+  };
+  // A version that is still downloading when the page starts is picked up too.
+  const watch = (worker) => worker?.addEventListener("statechange", offer);
+  watch(registration.installing);
+  registration.addEventListener("updatefound", () => watch(registration.installing));
+  offer();
+  // A page left open for days still hears about it.
+  const look = () => registration.update().catch(() => {});
+  setInterval(look, 30 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && look());
+}
 
 function fail(message) {
   broken = message;

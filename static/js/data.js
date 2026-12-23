@@ -4,7 +4,7 @@ import { h } from "./dom.js";
 function download(data) {
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
-  link.download = `untraded-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  link.download = `siegeuntraded-backup-${new Date().toISOString().slice(0, 10)}.json`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
@@ -24,7 +24,7 @@ export function dataCard({ request, saved, open, onToggle, reload, extra = null 
       try {
         data = JSON.parse(await file.text());
       } catch {
-        throw new Error("that is not an Untraded backup file");
+        throw new Error("that is not a SiegeUntraded backup file");
       }
       const done = await request("/api/backup", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),

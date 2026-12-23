@@ -2,22 +2,17 @@ import { h, card, keepFocus, tabKeys } from "./dom.js";
 import { renderOverview } from "./overview.js";
 import { renderRounds } from "./rounds.js";
 import { renderPlayers } from "./players.js";
-import { renderReportCard } from "./reportcard.js";
-import { renderTrends } from "./trends.js";
+import { renderScoreboard } from "./scoreboard.js";
 import { createHome } from "./home.js";
-import { renderCareer } from "./career.js";
 import { request, web } from "./transport.js";
 import { busy, idle } from "./busy.js";
 
-// id, name, screen, when to offer it, and a line saying what it is for
+// id, name, screen, whether it has a tab. One player's page opens from the scoreboard.
 const TABS = [
-  ["overview", "Summary", renderOverview, null, "Why the match went the way it did, and the rounds worth re-watching."],
-  ["rounds", "Round by round", renderRounds, null, "What happened in each round, kill by kill. Press a round to open it."],
-  ["players", "Players", renderPlayers, null, "How each player did in this match. Pick a name from the list to see theirs."],
-  ["card", "Share", renderReportCard, null, "A one-page summary of this match to copy, save or send."],
-  ["trends", "Across matches", renderTrends, null, "Maps, bomb sites and operators over the matches loaded here."],
-  // Only for freshly loaded replays and the demo: saved matches have this on the home screen.
-  ["career", "Coaching", renderCareer, (analysis) => Boolean(analysis.career), "What to work on, from these replays."],
+  ["overview", "Summary", renderOverview, true],
+  ["scoreboard", "Scoreboard", renderScoreboard, true],
+  ["rounds", "Round by round", renderRounds, true],
+  ["players", "Player", renderPlayers, false],
 ];
 
 const $ = (id) => document.getElementById(id);
@@ -49,7 +44,7 @@ function currentReport() {
 }
 
 // The address names the open screen, so refresh, Back and bookmarks work:
-// #match/<id>/<tab>[/<round>], #sample/<tab>, #rounds, #matches, #stats/<player>, or nothing for the map.
+// #match/<id>/<tab>[/<round>], #sample/<tab>, or nothing for the list of matches.
 function setAddress(hash, push = false) {
   if (hash === location.hash.slice(1)) return;
   const url = hash ? `#${hash}` : location.pathname + location.search;
@@ -71,14 +66,6 @@ const playedAt = (iso) => {
   return Number.isNaN(date.getTime()) ? "" : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 };
 
-// Which screen the top bar marks as open.
-function markScreen(view) {
-  for (const button of $("mainnav").children) {
-    if (button.dataset.view === view) button.setAttribute("aria-current", "page");
-    else button.removeAttribute("aria-current");
-  }
-}
-
 function scoreboard(report) {
   const m = report.match;
   const you = m.recorder_team;
@@ -94,9 +81,9 @@ function scoreboard(report) {
     state.source === "sample"
       ? h("div", { class: "example-note" },
         h("span", {}, "You are looking at an example match. It is not saved."),
-        h("button", { type: "button", class: "btn btn-small", onclick: goHome }, "‹ Leave the example"),
+        h("button", { type: "button", class: "btn btn-small", onclick: goHome }, "← Leave the example"),
         h("button", { type: "button", class: "btn btn-small btn-primary", onclick: openAdd }, "Add your matches"))
-      : h("button", { type: "button", class: "btn btn-small back", onclick: goMatches }, "‹ All matches"),
+      : h("button", { type: "button", class: "back", onclick: goMatches }, "← Back to recent games"),
     h("div", {},
       h("div", { class: "text-2xl font-black" }, m.map),
       // An unnamed match type is only a number, which tells the reader nothing.
@@ -115,13 +102,20 @@ function scoreboard(report) {
       picker || h("span", { class: "muted small" }, playedAt(m.timestamp))));
 }
 
+// A screen rises into place once. Repaints while it is open do not repeat it.
+function enter(el) {
+  el.classList.remove("enter");
+  void el.offsetWidth;
+  el.classList.add("enter");
+}
+
 function goTo(screen) {
   setAddress(screen, true);
   route();
   window.scrollTo(0, 0);
 }
-const goHome = () => goTo(""); // the overview
-const goMatches = () => goTo("matches");
+const goHome = () => goTo(""); // the list of matches
+const goMatches = goHome;
 
 function render() {
   keepFocus($("dashboard"), paint);
@@ -133,24 +127,20 @@ function paint() {
   setStatus(skipped.length ? `Skipped ${skipped.length} file(s): ${skipped.map((e) => `${e.file} (${e.error})`).join("; ")}` : "", skipped.length > 0);
 
   $("scoreboard").replaceChildren(scoreboard(report));
-  const tabs = TABS.filter(([, , , offered]) => !offered || offered(state.analysis));
-  if (!tabs.some(([id]) => id === state.tab)) state.tab = "overview";
+  const tabs = TABS.filter(([, , , shown]) => shown);
+  if (!TABS.some(([id]) => id === state.tab)) state.tab = "overview";
   $("tabs").replaceChildren(...tabs.map(([id, label]) => h("button", {
-    type: "button", class: "tab", role: "tab", "aria-selected": String(id === state.tab),
+    type: "button", class: "tab", role: "tab", "aria-selected": String(id === state.tab || (id === "scoreboard" && state.tab === "players")),
     tabindex: id === state.tab ? 0 : -1,
     onclick: () => update({ tab: id }),
   }, label)));
-  $("tab-about").textContent = TABS.find(([id]) => id === state.tab)[4];
-
   setAddress(state.source === "sample" ? `sample/${state.tab}`
     : `match/${encodeURIComponent(report.match.id)}/${state.tab}`);
 
   const [, , view] = TABS.find(([id]) => id === state.tab);
   try {
     $("view").replaceChildren(view({ report, aggregate: state.analysis.aggregate, career: state.analysis.career,
-      state, update, jumpToRound, api,
-      // The demo is not in the history, so there is nothing further to look up.
-      openStats: state.source === "match" ? openStats : null }));
+      state, update, jumpToRound, api }));
   } catch (error) {
     console.error(error);
     $("view").replaceChildren(card("Something went wrong", h("p", {}, error.message)));
@@ -158,8 +148,10 @@ function paint() {
 }
 
 function update(changes) {
+  const newPage = changes.tab !== undefined && changes.tab !== state.tab;
   Object.assign(state, changes);
   render();
+  if (newPage) enter($("view"));
 }
 
 function selectMatch(index) {
@@ -182,7 +174,6 @@ const home = createHome({
   navigate: (hash, push) => {
     if ($("landing").hidden) return;
     setAddress(hash, push);
-    markScreen(hash.split("/")[0] || "map");
   },
 });
 
@@ -192,7 +183,7 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
   state.tab = tab;
   $("landing").hidden = true;
   $("dashboard").hidden = false;
-  markScreen("matches");
+  enter($("dashboard"));
   home.tell();
   // A step in the browser's history, so Back returns to where this was opened from.
   if (!location.hash.startsWith(`#${source}`)) history.pushState(null, "", `#${source}`);
@@ -203,8 +194,8 @@ function show(analysis, { matchId = null, tab = "overview", source = "match" }) 
 function showHome(view = {}) {
   $("dashboard").hidden = true;
   $("landing").hidden = false;
+  enter($("landing"));
   setStatus("");
-  markScreen(view.view);
   home.show(view);
   home.tell();
 }
@@ -217,12 +208,6 @@ function openMatch(matchId, tab) {
 function openRound(matchId, round) {
   setAddress(`match/${encodeURIComponent(matchId)}/rounds/${round}`, true);
   route();
-}
-
-function openStats(player) {
-  setAddress(`stats/${encodeURIComponent(player)}`, true);
-  route();
-  window.scrollTo(0, 0);
 }
 
 let visit = 0; // goes up with each request to go somewhere: only the latest one is shown
@@ -270,8 +255,7 @@ async function route() {
   idle("picker");
   const [screen, first, second, round] = readAddress();
   if (screen !== "sample" && !(screen === "match" && first)) {
-    if (screen === "stats") showHome({ view: "stats", player: first || null });
-    else showHome({ view: screen === "rounds" || screen === "matches" ? screen : "map" });
+    showHome({ view: "matches" });
     return;
   }
   const loaded = screen === "sample" ? loadSample(first) : openMatch(first, second);
@@ -280,7 +264,7 @@ async function route() {
   if (!failure && turn === visit && screen === "match" && Number(round)) jumpToRound(Number(round));
   if (failure) {
     setAddress("");
-    showHome({ view: "map" });
+    showHome({ view: "matches" });
     setStatus(failure, true);
   }
 }
@@ -323,7 +307,7 @@ async function takeFolder(files) {
     idle("folder");
   }
   setAddress("");
-  showHome({ view: "map" });
+  showHome({ view: "matches" });
   window.scrollTo(0, 0);
 }
 
@@ -367,13 +351,6 @@ function choose(input) {
 function wireInputs() {
   document.addEventListener("keydown", tabKeys);
   $("btn-home").addEventListener("click", goHome);
-  for (const button of $("mainnav").children) {
-    button.addEventListener("click", () => {
-      setAddress(button.dataset.view === "map" ? "" : button.dataset.view, true);
-      route();
-      window.scrollTo(0, 0);
-    });
-  }
   window.addEventListener("popstate", route);
   $("btn-add").addEventListener("click", openAdd);
   $("add-close").addEventListener("click", () => $("add").close());

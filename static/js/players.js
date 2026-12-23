@@ -62,7 +62,7 @@ function coachPanel(ctx, player) {
 }
 
 export function renderPlayers(ctx) {
-  const { report, state, update, jumpToRound, openStats } = ctx;
+  const { report, state, update, jumpToRound } = ctx;
   const player = report.players.find((p) => p.name === state.player)
     || report.players.find((p) => p.name === report.match.recorder) || report.players[0];
   const leaks = report.leaks.filter((l) => l.players.includes(player.name));
@@ -78,10 +78,10 @@ export function renderPlayers(ctx) {
     .filter(([, c]) => c.attempts).map(([size, c]) => [size, c.attempts, c.wins]);
 
   return h("div", { class: "space-y-3" },
-    h("div", { class: "flex flex-wrap items-center gap-2" }, select,
-      h("span", { class: "muted small" }, `${teamLabel(report, player.team)} · ${player.rounds} rounds`),
-      openStats && h("button", { type: "button", class: "btn btn-small ml-auto",
-        onclick: () => openStats(player.profile_id || player.name) }, "Stats across all matches ›")),
+    h("div", { class: "flex flex-wrap items-center gap-2" },
+      h("button", { type: "button", class: "btn btn-small", onclick: () => update({ tab: "scoreboard" }) }, "‹ Scoreboard"),
+      select,
+      h("span", { class: "muted small" }, `${teamLabel(report, player.team)} · ${player.rounds} rounds`)),
     statStrip([
       ["K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`],
       ["Useful rounds (KOST)", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds}: kill, objective, survived or avenged`],

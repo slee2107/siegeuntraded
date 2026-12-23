@@ -1,6 +1,6 @@
 {
-  "name": "Untraded: Siege replay stats and coaching",
-  "short_name": "Untraded",
+  "name": "SiegeUntraded: Siege replay stats and coaching",
+  "short_name": "SiegeUntraded",
   "description": "Read your Rainbow Six Siege match replays in the browser: stats, round timelines and what keeps losing you rounds. Nothing is uploaded.",
   "start_url": "./",
   "scope": "./",
