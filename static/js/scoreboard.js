@@ -22,6 +22,6 @@ export function renderScoreboard({ report, update }) {
     operators.length > 0 && card("Operators you played", table(["Operator", "Rounds", "Kills", "Deaths", "Rounds won"],
       operators.map((o) => [o.operator, o.picks, o.kills, o.deaths, fmtPct(o.win_rate)]))),
     h("p", { class: "muted small" },
-      "Players are shown by the operator they played. Press one to see their mistakes and advice. Useful rounds (KOST) counts "
-      + "a round if the player got a kill, planted or defused, survived, or was traded. Assists are not shown: the replay does not record them readably."));
+      "Press a player for their advice. Useful rounds (KOST): a kill, the objective, surviving or a trade. "
+      + "Assists are not in the replay."));
 }

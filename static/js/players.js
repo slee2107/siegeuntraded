@@ -20,7 +20,7 @@ function coachPanel(ctx, player) {
   const COPY = "Copy for an AI chat";
   let prompt = "";
   const copy = h("button", { type: "button", class: "btn btn-small",
-    title: "Copies your stats and flagged mistakes as a question. No player names are included.",
+    title: "Copies your stats and early deaths as a question. No player names are included.",
     onclick: async () => {
       try {
         await navigator.clipboard.writeText(prompt);
@@ -65,7 +65,8 @@ export function renderPlayers(ctx) {
   const { report, state, update, jumpToRound } = ctx;
   const player = report.players.find((p) => p.name === state.player)
     || report.players.find((p) => p.name === report.match.recorder) || report.players[0];
-  const leaks = report.leaks.filter((l) => l.players.includes(player.name));
+  const DEATHS = ["untraded_opening_death", "untraded_early_death"];
+  const leaks = report.leaks.filter((l) => l.players.includes(player.name) && DEATHS.includes(l.type));
 
   const select = h("select", { class: "btn", "aria-label": "Player", onchange: (ev) => update({ player: ev.target.value }) },
     [report.match.recorder_team, 1 - report.match.recorder_team].map((team) =>
@@ -91,8 +92,8 @@ export function renderPlayers(ctx) {
       ["Clutches", `${player.clutch_wins}/${player.clutch_attempts}`, "won as the last one alive"],
     ]),
     coachPanel(ctx, player),
-    card(`Mistakes (${leaks.length})`, h("div", { class: "space-y-2" },
-      leaks.length ? leaks.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None spotted."))),
+    card(`Early deaths (${leaks.length})`, h("div", { class: "space-y-2" },
+      leaks.length ? leaks.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None."))),
     player.duels.length > 0 && card("Head to head", table(["Opponent", "Kills on them", "Deaths to them", "Edge"],
       player.duels.map((d) => [playerLabels(report).get(d.opponent) || "someone", d.kills, d.deaths,
         d.kills > d.deaths ? "▲ ahead" : d.kills < d.deaths ? "▼ behind" : "even"]))),

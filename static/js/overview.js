@@ -1,4 +1,4 @@
-import { h, card, statStrip, segmented, leakItem, fmtPct } from "./dom.js";
+import { h, card, statStrip, segmented, fmtPct } from "./dom.js";
 import { keyFactsCard, yourRounds } from "./facts.js";
 
 function kpiRow(team) {
@@ -42,16 +42,11 @@ export function renderOverview(ctx) {
   const { report, state, update, jumpToRound } = ctx;
   const spectator = !report.match.recorder; // no "you" in this replay
   const team = spectator ? state.team : report.match.recorder_team;
-  const leaks = report.leaks.filter((l) => l.team === team);
-  const high = leaks.filter((l) => l.severity === "high");
 
   return h("div", { class: "space-y-3" },
     spectator && segmented([[0, "Team 1"], [1, "Team 2"]], state.team, (value) => update({ team: value })),
     spectator ? kpiRow(report.teams[team]) : keyFactsCard(report),
     !spectator && storyCard(report, jumpToRound),
-    card(`${spectator ? "Their" : "Your team’s"} costliest mistakes (${high.length})`,
-      h("div", { class: "space-y-2" },
-        high.length ? high.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None spotted."))),
     yourRounds(report, jumpToRound),
     report.warnings.length > 0 && h("details", { class: "card" },
       h("summary", { class: "muted small" }, `Data notes (${report.warnings.length})`),

@@ -200,7 +200,7 @@ table.data td:has(.wrap) { white-space: normal; }
 .round-head::before { content: "›"; color: var(--muted); width: .7rem; transition: transform .15s; }
 .round[open] > .round-head::before { transform: rotate(90deg); }
 .round-story { flex: 1; min-width: 14rem; }
-.round-count { min-width: 5.5rem; text-align: right; }
+.round-count { min-width: 11rem; text-align: right; }
 .round { scroll-margin-top: 4.5rem; }
 .round.won { border-left: 3px solid var(--good); }
 .round.lost { border-left: 3px solid var(--critical); }
@@ -236,7 +236,7 @@ table.plays tr.mine td { background: var(--raised); }
 .match-row.loss { box-shadow: inset 3px 0 0 var(--critical); }
 .match-open, .match-pending { flex: 1; min-width: 0; display: grid; align-items: center; gap: var(--space-1) var(--space-4);
   text-align: left; color: var(--ink); background: none; padding: var(--space-2) var(--space-2); }
-.match-open { grid-template-columns: minmax(7.5rem, 1.2fr) minmax(7rem, 1fr) minmax(9.5rem, 1.1fr) auto 1rem; gap: var(--space-1) var(--space-3); cursor: pointer; }
+.match-open { grid-template-columns: minmax(7.5rem, 1.2fr) minmax(7rem, 1fr) minmax(9.5rem, 1.1fr) 1rem; gap: var(--space-1) var(--space-3); cursor: pointer; }
 .match-open:hover { background: var(--raised); }
 .match-pending { grid-template-columns: minmax(10rem, 1.4fr) 3fr; }
 .match-row > .btn { align-self: center; }
@@ -322,7 +322,6 @@ table.plays tr.mine td { background: var(--raised); }
 @media (prefers-reduced-motion: reduce) { .enter, .enter .card { animation: none; } }
 
 /* recent games: one tidy line per match */
-.match-open > :nth-child(4) { white-space: nowrap; }
 .ghost { background: none; border: 0; color: var(--muted); font-size: var(--text-xs); letter-spacing: .06em; padding: .3rem .4rem; cursor: pointer; align-self: center; }
 .ghost:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .navlink { background: none; color: var(--bar-ink); font-size: var(--text-xs); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; padding: .3rem .2rem; }

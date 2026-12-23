@@ -29,30 +29,28 @@ export function liveStatus({ library, saved, matches = [], site, auto, actions, 
 
   if (folder?.reconnect) {
     return { tone: "off", title: "Not watching yet",
-      text: "Your browser wants a click before this page can look in the folder again.",
+      text: "Your browser needs a click before this page can look in the folder again.",
       buttons: [button(`Reconnect ${folder.reconnect}`, actions.reconnect, true)] };
   }
   if (site && !folder.watching) {
     if (!library.matches.length && !saved) return null; // the welcome card covers a first visit
     return { tone: "off", title: "Not watching your game",
       text: recent
-        ? `The newest match you picked had a round saved ${ago(age)}, so it may not be finished. ` +
-          "This page will not see the rest until you choose the folder again."
-        : "This page only has what you gave it. After you play, choose your replay folder again to add the new matches.",
+        ? `A round was saved ${ago(age)}, so the newest match may not be finished. Choose the folder again to see the rest.`
+        : "Choose your replay folder again to add new matches.",
       buttons: [button("Choose the folder again", actions.chooseAgain),
         folder.canWatch && button("Watch a folder instead", actions.watch)] };
   }
   if (!library.roots.length && !site) {
     return { tone: "off", title: "Not watching your game",
-      text: "No replay folder is connected, so new matches will not appear by themselves.", buttons: [] };
+      text: "No replay folder is connected.", buttons: [] };
   }
-  const off = auto ? "" : " Reading new matches automatically is switched off (see Matches).";
+  const off = auto ? "" : " Automatic reading is off.";
   if (recent) {
     // The map and score are known once its first round has been read.
     const read = matches.find((m) => m.key === newest.key && m.score);
     return { tone: "playing", title: read ? `A match looks to be in progress on ${read.map}` : "A match looks to be in progress",
-      text: `${read ? `Score so far ${read.score[0]}–${read.score[1]}. ` : ""}${roundCount(newest.rounds)} saved, the last one ${ago(age)}. ` +
-        `Each round is added after it ends, and until the match is over your totals count the score so far.${off}`,
+      text: `${read ? `Score so far ${read.score[0]}–${read.score[1]} · ` : ""}${roundCount(newest.rounds)} saved, the last one ${ago(age)}.${off}`,
       buttons: [] };
   }
   return { tone: "on", title: "Watching for new matches",

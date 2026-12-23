@@ -1,4 +1,5 @@
-import { h, dot, leakItem, segmented, operatorIn } from "./dom.js";
+import { h, dot, segmented, operatorIn } from "./dom.js";
+import { roundFor } from "./facts.js";
 import { roundNote } from "./notes.js";
 
 // How a round ended, told from your side: [when you won, when you lost].
@@ -65,20 +66,6 @@ function clutchLine(report, round, clutch) {
   return `${who} ${was} the last one alive against ${clutch.versus} and ${clutch.won ? "won" : "lost"} the round.`;
 }
 
-function mistakes(ctx, round) {
-  const { report } = ctx;
-  const you = report.match.recorder_team;
-  const leaks = report.leaks.filter((l) => l.round === round.number);
-  const ours = leaks.filter((l) => l.team === you);
-  const theirs = leaks.filter((l) => l.team !== you);
-  const list = (items) => h("div", { class: "space-y-2" }, items.map((l) => leakItem(report, l)));
-  return h("div", { class: "mt-3" },
-    h("h3", { class: "small mb-2" }, "Your team’s mistakes"),
-    ours.length ? list(ours) : h("p", { class: "muted small" }, "None spotted in this round."),
-    theirs.length > 0 && h("details", { class: "mt-2" },
-      h("summary", { class: "muted small" }, `Enemy mistakes (${theirs.length})`), list(theirs)));
-}
-
 function roundCard(ctx, round) {
   const { report, state } = ctx;
   const you = report.match.recorder_team;
@@ -86,7 +73,7 @@ function roundCard(ctx, round) {
   const result = round.winner === null ? h("span", { class: "chip" }, "No result")
     : won ? h("span", { class: "chip chip-win" }, "Won") : h("span", { class: "chip chip-loss" }, "Lost");
   const ending = round.winner === null ? null : ENDINGS[round.win_condition]?.[won ? 0 : 1];
-  const count = report.leaks.filter((l) => l.round === round.number && l.team === you).length;
+  const mine = report.match.recorder ? roundFor(report, round, report.match.recorder).fate : "";
   const story = [SIDES[round.sides[you]], ending].filter(Boolean).join(", ");
 
   return h("details", {
@@ -101,13 +88,12 @@ function roundCard(ctx, round) {
       result,
       h("span", { class: "round-story" }, story ? `${story.charAt(0).toUpperCase()}${story.slice(1)}` : ""),
       h("span", { class: "num muted small" }, `Score ${round.scores[you]}–${round.scores[1 - you]}`),
-      h("span", { class: "muted small round-count" }, count ? `${count} ${count === 1 ? "mistake" : "mistakes"}` : "")),
+      h("span", { class: "muted small round-count" }, mine)),
     h("div", { class: "mt-3" },
       h("p", { class: "muted small mb-2" }, [`Bomb site: ${round.site}`, round.overtime && "overtime"].filter(Boolean).join(" · ")),
       round.events.length ? playByPlay(report, round)
         : h("p", { class: "muted small" }, "The replay has no kills or deaths for this round."),
       round.clutches.map((c) => h("p", { class: "small mt-2" }, clutchLine(report, round, c))),
-      mistakes(ctx, round),
       roundNote(ctx.api, report.match.id, round.number)));
 }
 
@@ -118,8 +104,6 @@ const diedEarly = (report, round) => round.events.some((e) =>
 const FILTERS = [
   ["all", "All rounds", () => true],
   ["lost", "Rounds you lost", (report, round) => round.winner === 1 - report.match.recorder_team],
-  ["flagged", "With mistakes", (report, round) =>
-    report.leaks.some((l) => l.round === round.number && l.team === report.match.recorder_team)],
   ["early", "You died early", diedEarly],
 ];
 
@@ -129,7 +113,6 @@ export function renderRounds(ctx) {
   const [filter, , keep] = FILTERS.find(([id]) => id === state.roundFilter) || FILTERS[0];
   const shown = report.rounds.filter((round) => keep(report, round));
   return h("div", { class: "space-y-3" },
-    h("p", { class: "muted small" }, "Open a round to read what happened, kill by kill."),
     segmented(FILTERS.map(([id, label, test]) => [id, `${label} (${report.rounds.filter((r) => test(report, r)).length})`]),
       filter, (value) => update({ roundFilter: value })),
     h("div", { class: "flex flex-wrap gap-4 muted small" },

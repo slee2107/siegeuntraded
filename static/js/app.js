@@ -343,7 +343,7 @@ function openAdd() {
 function choose(input) {
   $("add").close();
   busy("picker", input === "input-folder"
-    ? "Choose your MatchReplay folder in the window that opened. A big folder takes a few seconds to list."
+    ? "Choose your MatchReplay folder in the window that opened."
     : "Choose your replay files in the window that opened.");
   $(input).click();
 }

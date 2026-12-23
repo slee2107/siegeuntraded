@@ -27,9 +27,9 @@
   --bar: #f4f1ea;
   --bar-ink: #14201f;
 
-  /* meaning. Your team is always blue, the enemy orange. */
+  /* meaning. Your team is always blue, the enemy red. */
   --team-you: #60a5fa;
-  --team-enemy: #fb923c;
+  --team-enemy: #ef4444;
   --side-attack: #d9a441;
   --side-defense: #5cb4c8;
   --good: #62c08f;

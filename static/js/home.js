@@ -20,7 +20,6 @@ function keyStats(history) {
   const deaths = rounds.filter((r) => r.died).length;
   const kills = rounds.reduce((total, r) => total + r.kills, 0);
   const won = mine.filter((m) => m.result === "win").length;
-  const mistakes = mine.reduce((total, m) => total + m.leaks, 0);
   const figure = (label, value) => h("div", {}, h("div", { class: "stat-value num" }, value), h("div", { class: "stat-label" }, label));
   return card("Key stats", h("div", {},
     h("p", { class: "panel-note" }, history.saved > mine.length ? `Your newest ${mine.length} of ${history.saved} matches` : "Across your saved matches"),
@@ -30,7 +29,7 @@ function keyStats(history) {
       figure("Match win rate", fmtPct(share(won, mine.length))),
       figure("Rounds won", fmtPct(share(rounds.filter((r) => r.won).length, rounds.length))),
       figure("Survived", fmtPct(share(rounds.filter((r) => r.survived).length, rounds.length))),
-      figure("Mistakes / match", fmtNum(mistakes / mine.length, 1)))));
+      figure("Kills / round", fmtNum(rounds.length ? kills / rounds.length : 0)))));
 }
 
 const when = (iso) => {
@@ -113,7 +112,7 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
     let failures = 0; // in a row
     let read = 0;
     while (state.queue.length) {
-      busy("import", `Reading match ${state.done + 1} of ${state.total}. You can look around while this runs.`,
+      busy("import", `Reading match ${state.done + 1} of ${state.total}…`,
         state.done / state.total);
       render();
       const id = state.queue[0];
@@ -173,7 +172,6 @@ export function createHome({ root, welcome, live, openAdd, chooseFolder, request
           h("strong", { class: "num" }, `${m.score[0]}–${m.score[1]}`)),
         h("span", { class: "muted small num" }, !m.you ? "not on a team"
           : `${m.yours ? "" : `${m.you.name}: `}${m.you.kills}–${m.you.deaths} K–D · ${fmtPct(m.you.kost)} KOST`),
-        h("span", { class: "muted small num" }, `${m.leaks} ${m.leaks === 1 ? "mistake" : "mistakes"}`),
         h("span", { class: "match-go", "aria-hidden": "true" }, "›")),
       h("button", { type: "button", class: "ghost", "aria-label": `Remove ${m.map} from history`,
         title: "Take this match out of your history. The replay file is not touched.",

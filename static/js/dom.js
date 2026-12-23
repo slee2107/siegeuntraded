@@ -72,7 +72,7 @@ export const fmtPct = (v) => (v === null || v === undefined ? "–" : `${v}%`);
 export const fmtNum = (v, digits = 2) => (v === null || v === undefined ? "–" : Number(v).toFixed(digits));
 export const words = (s) => String(s || "").replaceAll("_", " ");
 
-// The recording player's team is always blue, the opponent always orange.
+// The recording player's team is always blue, the opponent always red.
 export const teamClass = (report, team) => (team === report.match.recorder_team ? "team-you" : "team-enemy");
 export const teamLabel = (report, team) => (team === report.match.recorder_team ? "Your team" : "Enemy team");
 
