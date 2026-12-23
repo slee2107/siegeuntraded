@@ -1,5 +1,5 @@
 // What the match meant for you, in sentences, worked out from the report.
-import { h, card, openTable, fmtPct } from "./dom.js";
+import { h, card, openTable, fmtNum } from "./dom.js";
 
 const ORDINALS = ["first", "second", "third", "fourth", "fifth"];
 const ordinal = (n) => ORDINALS[n - 1] || `${n}th`;
@@ -21,7 +21,6 @@ export function roundFor(report, round, name) {
   else fate = `Died ${ordinal(index + 1)} of ${deaths.length} team deaths`;
   const extras = [];
   if (mine?.opening) extras.push("first death of the round");
-  if (mine?.traded) extras.push("avenged");
   return { kills, died: Boolean(mine), first: index === 0 && Boolean(mine) && deaths.length > 1,
     fate: extras.length ? `${fate} (${extras.join(", ")})` : fate };
 }
@@ -53,8 +52,7 @@ export function keyFactsCard(report) {
     figure("Survived", `${survived}/${rounds.length}`, "rounds"),
     figure("First kills", you.opening_kills, "got the first kill of the round"),
     figure("First killed", you.opening_deaths, "first player killed in the round"),
-    figure("Deaths avenged", you.deaths ? fmtPct(Math.round(100 * you.traded_deaths / you.deaths)) : "–",
-      `${you.traded_deaths} of ${you.deaths}, within 5 seconds`)));
+    figure("Kills and deaths", `${you.kills}–${you.deaths}`, you.deaths ? `${fmtNum(you.kd)} kills per death` : "no deaths")));
 }
 
 // One line per round: result, your kills, how you went out.

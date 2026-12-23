@@ -1,4 +1,4 @@
-import { h, dot, leakItem, segmented } from "./dom.js";
+import { h, dot, leakItem, segmented, operatorIn } from "./dom.js";
 import { roundNote } from "./notes.js";
 
 // How a round ended, told from your side: [when you won, when you lost].
@@ -12,7 +12,7 @@ const ENDINGS = {
 const SIDES = { attack: "You attacked", defense: "You defended" };
 
 const isYou = (report, name) => Boolean(name) && name === report.match.recorder;
-const named = (report, name, capital = false) => (isYou(report, name) ? (capital ? "You" : "you") : name);
+const named = (report, round, name, capital = false) => (isYou(report, name) ? (capital ? "You" : "you") : operatorIn(round, name));
 
 // One kill-feed entry as a sentence, and the side that made the play.
 function sentence(report, round, event) {
@@ -24,18 +24,16 @@ function sentence(report, round, event) {
     return { team: sideTeam("attack"), text: "Defuser planted. The clock now counts down the defuser." };
   }
   if (event.kind === "disable") return { team: sideTeam("defense"), text: "Defuser disabled." };
-  if (event.kind === "leave") return { team: null, text: `${named(report, event.target, true)} left the match.` };
-  if (event.kind === "death") return { team: null, text: `${named(report, event.target, true)} died.` };
+  if (event.kind === "leave") return { team: null, text: `${named(report, round, event.target, true)} left the match.` };
+  if (event.kind === "death") return { team: null, text: `${named(report, round, event.target, true)} died.` };
 
   const notes = [
     event.teamkill && "own teammate",
     event.opening && "first kill of the round",
-    event.trade && event.avenges.length > 0
-      && `revenge for ${event.avenges.map((name) => named(report, name)).join(" and ")}`,
     event.headshot && "headshot",
   ].filter(Boolean);
   const team = event.actor_team ?? (event.target_team === null ? null : 1 - event.target_team);
-  return { team, text: `${named(report, event.actor, true)} killed ${named(report, event.target)}`, notes };
+  return { team, text: `${named(report, round, event.actor, true)} killed ${named(report, round, event.target)}`, notes };
 }
 
 function playByPlay(report, round) {
@@ -61,8 +59,8 @@ function playByPlay(report, round) {
       }))));
 }
 
-function clutchLine(report, clutch) {
-  const who = named(report, clutch.player, true);
+function clutchLine(report, round, clutch) {
+  const who = named(report, round, clutch.player, true);
   const was = isYou(report, clutch.player) ? "were" : "was";
   return `${who} ${was} the last one alive against ${clutch.versus} and ${clutch.won ? "won" : "lost"} the round.`;
 }
@@ -108,7 +106,7 @@ function roundCard(ctx, round) {
       h("p", { class: "muted small mb-2" }, [`Bomb site: ${round.site}`, round.overtime && "overtime"].filter(Boolean).join(" · ")),
       round.events.length ? playByPlay(report, round)
         : h("p", { class: "muted small" }, "The replay has no kills or deaths for this round."),
-      round.clutches.map((c) => h("p", { class: "small mt-2" }, clutchLine(report, c))),
+      round.clutches.map((c) => h("p", { class: "small mt-2" }, clutchLine(report, round, c))),
       mistakes(ctx, round),
       roundNote(ctx.api, report.match.id, round.number)));
 }

@@ -40,6 +40,34 @@ export function tabKeys(event) {
   next.click();
 }
 
+// Players are shown by the operator they played, never by username.
+// In one round: "Thermite", or "Recruit 2" when two players share an operator.
+export function operatorIn(round, name) {
+  const slot = round.players.find((p) => p.name === name);
+  if (!slot) return "someone";
+  const same = round.players.filter((p) => (p.operator || "Unknown") === (slot.operator || "Unknown"));
+  const base = !slot.operator || slot.operator === "Unknown" ? "Unknown operator" : slot.operator;
+  return same.length < 2 ? base : `${base} ${same.indexOf(slot) + 1}`;
+}
+
+// Over a whole match: the two operators a player used most, "+2" for the rest, told apart if two match.
+export const operatorList = (player) => [...player.operators].sort((a, b) => b.picks - a.picks).map((o) => o.operator);
+const labelCache = new WeakMap();
+export function playerLabels(report) {
+  if (labelCache.has(report)) return labelCache.get(report);
+  const labels = new Map();
+  const used = new Map();
+  for (const p of report.players) {
+    const all = operatorList(p);
+    const base = all.length ? `${all.slice(0, 2).join(", ")}${all.length > 2 ? ` +${all.length - 2}` : ""}` : "Unknown operator";
+    const count = (used.get(base) || 0) + 1;
+    used.set(base, count);
+    labels.set(p.name, count > 1 ? `${base} (${count})` : base);
+  }
+  labelCache.set(report, labels);
+  return labels;
+}
+
 export const fmtPct = (v) => (v === null || v === undefined ? "–" : `${v}%`);
 export const fmtNum = (v, digits = 2) => (v === null || v === undefined ? "–" : Number(v).toFixed(digits));
 export const words = (s) => String(s || "").replaceAll("_", " ");

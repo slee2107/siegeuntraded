@@ -8,8 +8,6 @@ function kpiRow(team) {
     ["Rounds won", fmtPct(k.round_win_rate.pct), `${k.round_win_rate.won} of ${k.round_win_rate.played} rounds`],
     ["Got the first kill", fmtPct(firsts ? Math.round((100 * k.opening.kills) / firsts) : null),
       `${k.opening.kills} of ${firsts} rounds`],
-    ["Deaths avenged", fmtPct(k.trade_efficiency.pct),
-      `${k.trade_efficiency.traded} of ${k.trade_efficiency.deaths}: a teammate killed the killer within 5 seconds`],
     ["Won when ahead", fmtPct(k.man_advantage.pct), k.man_advantage.had
       ? `${k.man_advantage.converted} of ${k.man_advantage.had} ${k.man_advantage.had === 1 ? "round" : "rounds"} with 2 or more extra players alive`
       : "never had 2 or more extra players alive"],

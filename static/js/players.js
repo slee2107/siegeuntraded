@@ -1,4 +1,4 @@
-import { h, card, statStrip, table, leakItem, fmtPct, fmtNum, teamLabel } from "./dom.js";
+import { h, card, statStrip, table, leakItem, fmtPct, fmtNum, teamLabel, playerLabels } from "./dom.js";
 
 function fixList(fixes) {
   return h("div", { class: "space-y-2" }, fixes.map((fix, i) =>
@@ -57,7 +57,7 @@ function coachPanel(ctx, player) {
   load(false);
   // The advice says "you", so say who that is when looking at someone else.
   return card(player.name === report.match.recorder ? "Top 3 things to fix next match"
-    : `Top 3 things for ${player.name} to fix next match`, body,
+    : `Top 3 things for ${playerLabels(report).get(player.name)} to fix next match`, body,
     h("div", { class: "flex flex-wrap gap-2 mt-2" }, button, copy));
 }
 
@@ -72,7 +72,7 @@ export function renderPlayers(ctx) {
       h("optgroup", { label: teamLabel(report, team) },
         report.players.filter((p) => p.team === team).map((p) =>
           h("option", { value: p.name, selected: p.name === player.name },
-            p.name === report.match.recorder ? `${p.name} (you)` : p.name)))));
+            p.name === report.match.recorder ? `${playerLabels(report).get(p.name)} (you)` : playerLabels(report).get(p.name))))));
 
   const clutchRows = Object.entries(player.clutches)
     .filter(([, c]) => c.attempts).map(([size, c]) => [size, c.attempts, c.wins]);
@@ -84,17 +84,17 @@ export function renderPlayers(ctx) {
       h("span", { class: "muted small" }, `${teamLabel(report, player.team)} · ${player.rounds} rounds`)),
     statStrip([
       ["K/D", fmtNum(player.kd), `${player.kills} kills, ${player.deaths} deaths`],
-      ["Useful rounds (KOST)", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds}: kill, objective, survived or avenged`],
+      ["Useful rounds (KOST)", fmtPct(player.kost), `${player.kost_rounds} of ${player.rounds}: kill, objective, survived or traded`],
       ["Headshot", fmtPct(player.hs_pct), `${player.headshots} headshot ${player.headshots === 1 ? "kill" : "kills"}`],
       ["Got the first kill", player.opening_kills, `died first in ${player.opening_deaths} of ${player.rounds} rounds`],
-      ["Revenge kills", player.trade_kills, `own deaths avenged: ${player.traded_deaths} of ${player.deaths}`],
+      ["Survived", player.survived, `of ${player.rounds} rounds`],
       ["Clutches", `${player.clutch_wins}/${player.clutch_attempts}`, "won as the last one alive"],
     ]),
     coachPanel(ctx, player),
     card(`Mistakes (${leaks.length})`, h("div", { class: "space-y-2" },
       leaks.length ? leaks.map((l) => leakItem(report, l, jumpToRound)) : h("p", { class: "muted" }, "None spotted."))),
     player.duels.length > 0 && card("Head to head", table(["Opponent", "Kills on them", "Deaths to them", "Edge"],
-      player.duels.map((d) => [d.opponent, d.kills, d.deaths,
+      player.duels.map((d) => [playerLabels(report).get(d.opponent) || "someone", d.kills, d.deaths,
         d.kills > d.deaths ? "▲ ahead" : d.kills < d.deaths ? "▼ behind" : "even"]))),
     h("div", { class: "grid lg:grid-cols-2 gap-3" },
       card("Operators", table(["Operator", "Picks", "Win rate", "K", "D"],
